@@ -1,0 +1,58 @@
+<div class="product-card">
+  <div class="product-image">
+    <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+    @if (product.rating) {
+      <div class="product-rating">
+        <span class="star">★</span>
+        <span class="rating-value">{{ product.rating }}</span>
+      </div>
+    }
+  </div>
+  
+  <div class="product-info">
+    @if (product.category) {
+      <div class="product-category">{{ product.category }}</div>
+    }
+    <h3 class="product-name">{{ product.name }}</h3>
+    <p class="product-description">{{ product.description }}</p>
+    
+    <div class="product-price-row">
+      <div class="product-price">${{ product.price }}</div>
+      @if (product.stock !== undefined) {
+        <div class="product-stock-status" [class.low-stock]="product.stock! < 10" [class.in-stock]="product.stock! >= 10">
+          {{ product.stock! > 0 ? product.stock + ' in stock' : 'Out of stock' }}
+        </div>
+      }
+    </div>
+  </div>
+  
+  @if (showAddToCart) {
+    <div class="product-actions">
+      @if (!isInCart) {
+        <button 
+          class="add-to-cart-btn single-btn"
+          [disabled]="product.stock === 0"
+          (click)="onAddToCart()"
+        >
+          <span class="btn-icon">🛒</span>
+          <span>Add to Bag</span>
+        </button>
+      } @else {
+        <div class="in-cart-container">
+          <div class="qty-toggle-group">
+            <button class="qty-toggle-btn remove" (click)="onRemoveFromCart()" title="Decrease quantity">-</button>
+            <span class="qty-number">{{ quantityInCart }}</span>
+            <button class="qty-toggle-btn add" (click)="onAddToCart()" title="Increase quantity">+</button>
+          </div>
+          <button class="btn-go-to-cart" (click)="onGoToCart()">
+            Go to Cart
+          </button>
+        </div>
+      }
+      
+      <a [routerLink]="['/products', product.id]" class="view-details-btn">
+        Details
+      </a>
+    </div>
+  }
+</div>

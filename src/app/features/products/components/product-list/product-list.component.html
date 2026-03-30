@@ -1,0 +1,40 @@
+<div class="product-list-container">
+  <div class="product-list-header">
+    <h1>Products</h1>
+    @if (lastAddedProduct) {
+      <div class="success-message">
+        {{ lastAddedProduct }} added to cart!
+      </div>
+    }
+  </div>
+
+  <app-search-filter [categories]="[]" [currentFilter]="{}" (search)="onSearch($event)"
+    (filterChange)="onFilterChange($event)" (clearFilter)="clearFilter()"></app-search-filter>
+
+  <div class="products-grid">
+    @if (products$ | async; as productState) {
+      @if (productState.loading) {
+        <app-loading-spinner message="Loading products..."></app-loading-spinner>
+      }
+
+      @if (productState.error) {
+        <app-error-message [message]="productState.error" [showRetry]="true"
+          (retry)="onRetry()"></app-error-message>
+      }
+
+      @if (!productState.loading && !productState.error) {
+        <div class="products-grid-content">
+          @for (product of productState.filteredProducts; track product.id) {
+            <app-product-card [product]="product" [showAddToCart]="true" (addToCart)="onAddToCart($event)"></app-product-card>
+          }
+
+          @if (productState.filteredProducts.length === 0) {
+            <div class="no-products">
+              <p>No products found matching your criteria.</p>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

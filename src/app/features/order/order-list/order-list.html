@@ -1,0 +1,139 @@
+<div class="order-list-container">
+    <div class="order-list-header">
+        <div class="header-text">
+            <h2>My Orders</h2>
+            @if (!loading && !error) {
+                <p class="order-count">
+                    {{ filteredOrders.length }} {{ filteredOrders.length === 1 ? 'Order' : 'Orders' }}
+                </p>
+            }
+        </div>
+
+        <!-- Filters Section -->
+        @if (!loading && !error && orders.length > 0) {
+            <div class="filters-bar glass">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" placeholder="Search orders or products..." 
+                           [ngModel]="searchQuery" (ngModelChange)="onSearchChange($event)">
+                </div>
+                
+                <div class="filter-controls">
+                    <div class="filter-group">
+                        <label>Status</label>
+                        <select [ngModel]="statusFilter" (ngModelChange)="onStatusChange($event)">
+                            <option value="all">All Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="processing">Processing</option>
+                            <option value="shipped">Shipped</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label>Sort By</label>
+                        <select [ngModel]="sortBy" (ngModelChange)="onSortChange($event)">
+                            <option value="date-desc">Newest First</option>
+                            <option value="date-asc">Oldest First</option>
+                            <option value="total-desc">Highest Price</option>
+                            <option value="total-asc">Lowest Price</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Loading State -->
+    @if (loading) {
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading your orders...</p>
+        </div>
+    }
+
+    <!-- Error State -->
+    @if (error) {
+        <div class="error-state">
+            <div class="error-icon">⚠️</div>
+            <p>{{ error }}</p>
+            <button class="retry-btn" (click)="loadOrders()">Retry</button>
+        </div>
+    }
+
+    <!-- Empty State (No orders at all) -->
+    @if (!loading && !error && orders.length === 0) {
+        <div class="empty-state">
+            <div class="empty-icon">📦</div>
+            <h3>No orders yet</h3>
+            <p>You haven't placed any orders. Start shopping to see your orders here!</p>
+            <button class="shop-btn" routerLink="/products">Start Shopping</button>
+        </div>
+    }
+
+    <!-- No Results State (After filtering) -->
+    @if (!loading && !error && orders.length > 0 && filteredOrders.length === 0) {
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No matching orders</h3>
+            <p>We couldn't find any orders matching your search or filter.</p>
+            <button class="retry-btn" (click)="searchQuery=''; statusFilter='all'; applyFilters()">Clear Filters</button>
+        </div>
+    }
+
+    <!-- Orders List -->
+    @if (!loading && !error && filteredOrders.length > 0) {
+        <div class="orders-container">
+            @for (order of filteredOrders; track order.id) {
+                <div class="order-card animate-slide-up">
+                    <div class="order-header">
+                        <div class="order-info">
+                            <h3 class="order-id">Order #{{ order.id }}</h3>
+                            <p class="order-date">{{ formatDate(order.createdAt) }}</p>
+                        </div>
+                        <div class="order-status">
+                            <span class="status-badge" [ngClass]="getStatusClass(order.status)">
+                                {{ getStatusText(order.status) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="order-items">
+                        @for (item of order.items; track item.id) {
+                            <div class="order-item">
+                                <img [src]="item.productImage" [alt]="item.productName" class="item-image"
+                                    onerror="this.src='https://via.placeholder.com/80x80?text=Product'">
+                                <div class="item-details">
+                                    <h4 class="item-name">{{ item.productName }}</h4>
+                                    <p class="item-quantity">Qty: {{ item.quantity }}</p>
+                                    <p class="item-price">${{ item.price.toFixed(2) }}</p>
+                                </div>
+                                <div class="item-total">
+                                    <p class="total-price">${{ item.totalPrice.toFixed(2) }}</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="order-footer">
+                        <div class="order-total">
+                            <span class="total-label">Total:</span>
+                            <span class="total-amount">${{ order.totalAmount.toFixed(2) }}</span>
+                        </div>
+                        <div class="order-actions">
+                            <button class="view-details-btn" (click)="viewOrderDetails(order.id)">
+                                View Details
+                            </button>
+                            @if (order.status === 'shipped') {
+                                <button class="track-btn" (click)="trackOrder(order.id)">
+                                    Track Package
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

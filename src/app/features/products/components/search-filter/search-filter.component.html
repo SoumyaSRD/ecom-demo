@@ -1,0 +1,55 @@
+<div class="search-filter-container">
+  <div class="search-section">
+    <input
+      type="text"
+      [(ngModel)]="searchTerm"
+      placeholder="Search products..."
+      class="search-input"
+      (keyup.enter)="onSearch()"
+    />
+    <button class="search-btn" (click)="onSearch()">Search</button>
+  </div>
+
+  <div class="filter-section">
+    <div class="filter-group">
+      <label for="category">Category</label>
+      <select id="category" [(ngModel)]="selectedCategory" class="filter-select">
+        <option value="">All Categories</option>
+        @for (category of categories; track $index) {
+          <option [value]="category">
+            {{ category }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="minPrice">Min Price</label>
+      <input
+        id="minPrice"
+        type="number"
+        [(ngModel)]="minPrice"
+        placeholder="0"
+        class="filter-input"
+        (input)="onPriceInput('min', $event)"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="maxPrice">Max Price</label>
+      <input
+        id="maxPrice"
+        type="number"
+        [(ngModel)]="maxPrice"
+        placeholder="1000"
+        class="filter-input"
+        (input)="onPriceInput('max', $event)"
+      />
+    </div>
+
+    <div class="filter-actions">
+      <button class="apply-filter-btn" (click)="onFilterSubmit()">Apply Filters</button>
+      <button class="clear-filter-btn" (click)="onClearFilter()">Clear</button>
+    </div>
+  </div>
+</div>

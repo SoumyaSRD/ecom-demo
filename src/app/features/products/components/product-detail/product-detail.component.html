@@ -1,0 +1,118 @@
+<div class="product-detail-container">
+  <div class="container">
+    <button class="back-btn" (click)="goBack()">
+      <span class="icon">←</span> Back to Products
+    </button>
+
+    @if (loading) {
+      <div class="loading-state">
+        <app-loading-spinner message="Loading product details..."></app-loading-spinner>
+      </div>
+    }
+
+    @if (error) {
+      <div class="error-state">
+        <app-error-message [message]="error" [showRetry]="true" (retry)="ngOnInit()"></app-error-message>
+      </div>
+    }
+
+    @if (!loading && !error && product) {
+      <div class="product-detail-content animate-slide-up">
+        <div class="product-gallery">
+          <div class="main-image-wrapper card">
+            <img [src]="selectedImage" [alt]="product.title" class="main-image">
+          </div>
+          
+          @if (product.images && product.images.length > 1) {
+            <div class="thumbnail-list">
+              @for (image of product.images; track $index) {
+                <div 
+                  class="thumbnail-wrapper card" 
+                  [class.active]="selectedImage === image"
+                  (click)="selectImage(image)"
+                >
+                  <img [src]="image" [alt]="product.title" class="thumbnail-image">
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="product-info-section">
+          <div class="product-header">
+            <div class="category-badge badge badge-primary">{{ product.category }}</div>
+            <h1 class="product-title">{{ product.title }}</h1>
+            
+            <div class="rating-row">
+              <div class="stars">
+                <span class="star-icon">★</span>
+                <span class="rating-value">{{ product.rating }}</span>
+              </div>
+              <span class="divider">|</span>
+              <span class="stock-status" [class.low-stock]="product.stock < 10">
+                {{ product.stock > 0 ? product.stock + ' in stock' : 'Out of stock' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="product-price-section">
+            <span class="currency">$</span>
+            <span class="price-value">{{ product.price }}</span>
+          </div>
+
+          <div class="product-description">
+            <h3>Description</h3>
+            <p>{{ product.description }}</p>
+          </div>
+
+          <div class="purchase-actions">
+            @if (!isInCart) {
+              <div class="quantity-selector card">
+                <button class="qty-btn" (click)="decreaseQuantity()" [disabled]="quantity <= 1">-</button>
+                <span class="qty-display">{{ quantity }}</span>
+                <button class="qty-btn" (click)="increaseQuantity()" [disabled]="quantity >= product.stock">+</button>
+              </div>
+
+              <button 
+                class="btn btn-primary add-to-cart-btn" 
+                (click)="onAddToCart()"
+                [disabled]="product.stock === 0"
+              >
+                <span class="btn-icon">🛒</span>
+                Add to Bag - ${{ product.price * quantity }}
+              </button>
+            } @else {
+              <div class="in-cart-actions-detail">
+                <div class="qty-controls-detail card">
+                  <button class="qty-btn-detail remove" (click)="onRemoveFromCart()" title="Remove all from bag">🗑️</button>
+                  <span class="qty-display-detail">{{ quantityInCart }} in Bag</span>
+                  <button class="qty-btn-detail add" (click)="onAddToCart()" title="Add one more">+</button>
+                </div>
+                <button class="btn btn-primary go-to-cart-btn-detail" (click)="onGoToCart()">
+                  Go to Shopping Bag
+                </button>
+              </div>
+            }
+          </div>
+
+          <div class="product-features">
+            <div class="feature-item">
+              <span class="feature-icon">🚚</span>
+              <div class="feature-text">
+                <strong>Free Delivery</strong>
+                <p>On orders over $50</p>
+              </div>
+            </div>
+            <div class="feature-item">
+              <span class="feature-icon">🛡️</span>
+              <div class="feature-text">
+                <strong>Secure Payment</strong>
+                <p>100% secure checkout</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

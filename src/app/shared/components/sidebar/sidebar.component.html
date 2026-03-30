@@ -1,0 +1,46 @@
+<aside class="sidebar" [class.collapsed]="isCollapsed">
+  <div class="sidebar-header">
+    <button class="toggle-btn" (click)="toggleSidebar()" title="Toggle Sidebar">
+      <i class="bi" [class.bi-chevron-left]="!isCollapsed" [class.bi-chevron-right]="isCollapsed"></i>
+    </button>
+    <span class="brand" *ngIf="!isCollapsed">E-Shop</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <ul class="menu-list">
+      @if (!isCollapsed) {
+        <li class="menu-section">
+          <span class="section-title">Main</span>
+        </li>
+      }
+      @for (item of mainMenuItems; track item.label) {
+        <li class="menu-item">
+          <a [routerLink]="item.route" routerLinkActive="active" class="menu-link">
+            <i [class]="item.icon"></i>
+            <span class="menu-label">{{ item.label }}</span>
+          </a>
+        </li>
+      }
+
+      @if (!isCollapsed && getVisibleUserMenuItems().length > 0) {
+        <li class="menu-section">
+          <span class="section-title">Account</span>
+        </li>
+      }
+      @for (item of getVisibleUserMenuItems(); track item.label) {
+        <li class="menu-item">
+          <a [routerLink]="item.route" routerLinkActive="active" class="menu-link">
+            <i [class]="item.icon"></i>
+            <span class="menu-label">{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+
+  @if (!isCollapsed) {
+    <div class="sidebar-footer">
+      <small>v1.0.0</small>
+    </div>
+  }
+</aside>

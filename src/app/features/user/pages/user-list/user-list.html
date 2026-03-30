@@ -1,0 +1,36 @@
+<div class="table-container">
+    <h2>User List</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @for (user of users(); track user.id)
+            { <tr>
+                <td>{{ user.id }}</td>
+                <td>{{ user.name }}</td>
+                <td>{{ user.email }}</td>
+                <td>
+
+                    <button class="view-btn" (click)="viewUser(user)">
+                        View
+                    </button>
+                    <button class="edit-btn" (click)="editUser(user)">
+                        Edit
+                    </button>
+
+                    <button class="delete-btn" (click)="deleteUser(user.id)">
+                        Delete
+                    </button>
+                </td>
+            </tr>}
+        </tbody>
+    </table>
+</div>
