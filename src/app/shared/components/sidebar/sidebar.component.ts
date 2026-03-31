@@ -1,8 +1,10 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { AuthService } from '../../../core/services/auth.service';
-import { SidebarService } from '../../../services/sidebar.service';
+import { Store } from '@ngrx/store';
+import * as SidebarActions from '../../../store/sidebar/sidebar.actions';
+import * as SidebarSelectors from '../../../store/sidebar/sidebar.selectors';
+import * as AuthSelectors from '../../../store/auth/auth.selectors';
 
 interface MenuItem {
   label: string;
@@ -19,8 +21,7 @@ interface MenuItem {
   styleUrl: './sidebar.component.css'
 })
 export class SidebarComponent implements OnInit, OnDestroy {
-  private sidebarService = inject(SidebarService);
-  private authService = inject(AuthService);
+  private store = inject(Store);
   private router = inject(Router);
 
   isCollapsed = false;
@@ -38,13 +39,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.authService.isLoggedIn$
+    this.store.select(AuthSelectors.selectIsAuthenticated)
       .pipe(takeUntil(this.destroy$))
       .subscribe(isLoggedIn => {
         this.isLoggedIn = isLoggedIn;
       });
 
-    this.sidebarService.isOpen$
+    this.store.select(SidebarSelectors.selectIsSidebarOpen)
       .pipe(takeUntil(this.destroy$))
       .subscribe(isOpen => {
         this.isCollapsed = !isOpen;
@@ -52,7 +53,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   toggleSidebar(): void {
-    this.sidebarService.toggle();
+    this.store.dispatch(SidebarActions.toggleSidebar());
   }
 
   getVisibleUserMenuItems(): MenuItem[] {

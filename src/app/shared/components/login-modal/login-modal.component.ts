@@ -1,10 +1,10 @@
-import { Component, OnInit, OnDestroy, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Component, OnInit, OnDestroy, Output, EventEmitter, inject } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
+import { Store } from '@ngrx/store';
 import { ModalService } from '../../services/modal.service';
-import { AuthService } from '../../../core/services/auth.service';
-import { LoginCredentials } from '../../../core/models/auth.model';
+import * as AuthActions from '../../../store/auth/auth.actions';
+import * as AuthSelectors from '../../../store/auth/auth.selectors';
 
 @Component({
   selector: 'app-login-modal',
@@ -15,6 +15,10 @@ import { LoginCredentials } from '../../../core/models/auth.model';
 export class LoginModalComponent implements OnInit, OnDestroy {
   @Output() loginSuccess = new EventEmitter<void>();
 
+  private fb = inject(FormBuilder);
+  private modalService = inject(ModalService);
+  private store = inject(Store);
+
   loginForm: FormGroup;
   isLoading = false;
   errorMessage: string | null = null;
@@ -22,11 +26,7 @@ export class LoginModalComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  constructor(
-    private fb: FormBuilder,
-    private modalService: ModalService,
-    private authService: AuthService
-  ) {
+  constructor() {
     this.loginForm = this.fb.group({
       username: ['', [Validators.required]],
       password: ['', [Validators.required, Validators.minLength(6)]]
@@ -34,12 +34,24 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.authService.authState$
+    this.store.select(AuthSelectors.selectAuthLoading)
       .pipe(takeUntil(this.destroy$))
-      .subscribe(state => {
-        this.isLoading = state.loading;
-        if (state.error) {
-          this.errorMessage = state.error;
+      .subscribe(loading => {
+        this.isLoading = loading;
+      });
+
+    this.store.select(AuthSelectors.selectAuthError)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(error => {
+        this.errorMessage = error;
+      });
+
+    this.store.select(AuthSelectors.selectIsAuthenticated)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(isAuthenticated => {
+        if (isAuthenticated) {
+          this.loginSuccess.emit();
+          this.closeModal({ success: true });
         }
       });
   }
@@ -51,16 +63,7 @@ export class LoginModalComponent implements OnInit, OnDestroy {
     }
 
     this.errorMessage = null;
-    const credentials: LoginCredentials = this.loginForm.value;
-
-    this.authService.login(credentials)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(success => {
-        if (success) {
-          this.loginSuccess.emit();
-          this.closeModal({ success: true });
-        }
-      });
+    this.store.dispatch(AuthActions.login({ credentials: this.loginForm.value }));
   }
 
   closeModal(result?: any): void {

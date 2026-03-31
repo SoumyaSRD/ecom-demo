@@ -1,11 +1,14 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
-import { AuthService } from '../../core/services/auth.service';
-import { CartService } from '../../core/services/cart.service';
+import { Store } from '@ngrx/store';
 import { OrderService } from '../../core/services/order.service';
 import { CartItem } from '../../core/models/cart.model';
 import { ModalService } from '../../shared/services/modal.service';
+import * as AuthSelectors from '../../store/auth/auth.selectors';
+import * as CartSelectors from '../../store/cart/cart.selectors';
+import * as CartActions from '../../store/cart/cart.actions';
+import * as AuthActions from '../../store/auth/auth.actions';
 
 @Component({
   selector: 'app-checkout',
@@ -14,8 +17,7 @@ import { ModalService } from '../../shared/services/modal.service';
   styleUrl: './checkout.component.css'
 })
 export class CheckoutComponent implements OnInit, OnDestroy {
-  private authService = inject(AuthService);
-  private cartService = inject(CartService);
+  private store = inject(Store);
   private orderService = inject(OrderService);
   private modalService = inject(ModalService);
   private router = inject(Router);
@@ -27,16 +29,14 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
-  constructor() { }
-
   ngOnInit(): void {
-    this.authService.isLoggedIn$
+    this.store.select(AuthSelectors.selectIsAuthenticated)
       .pipe(takeUntil(this.destroy$))
       .subscribe(isLoggedIn => {
         this.isLoggedIn = isLoggedIn;
       });
 
-    this.cartService.cartState$
+    this.store.select(CartSelectors.selectCartState)
       .pipe(takeUntil(this.destroy$))
       .subscribe(state => {
         this.cartItems = state.cart.items;
@@ -46,18 +46,12 @@ export class CheckoutComponent implements OnInit, OnDestroy {
 
   onProceedToCheckout(): void {
     if (!this.isLoggedIn) {
-      this.authService.setRedirectUrl('/checkout');
-
       this.modalService.open({
         id: 'login-modal',
         data: { message: 'Please login to proceed with checkout' }
       }, (result) => {
         if (result?.success) {
-          const redirectUrl = this.authService.getRedirectUrl();
-          if (redirectUrl) {
-            this.authService.clearRedirectUrl();
-            this.router.navigate([redirectUrl]);
-          }
+          // Auth effects usually handle navigation, but here we might already be on checkout
         }
       });
 
@@ -93,7 +87,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
           this.isProcessing = false;
 
           // Clear cart after successful order
-          this.cartService.clearCart();
+          this.store.dispatch(CartActions.clearCart());
 
           // Show success message
           this.modalService.open({

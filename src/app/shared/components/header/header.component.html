@@ -12,31 +12,31 @@
     </nav>
 
     <div class="header-actions">
-      @if (cartState$ | async; as state) {
       <div class="cart-menu">
-        <button class="cart-btn" (click)="toggleCart()" [class.active]="state.isOpen" aria-label="View Shopping Cart">
+        <button class="cart-btn" (click)="toggleCart()" [class.active]="isCartOpen()" aria-label="View Shopping Cart">
           <span class="cart-icon">🛒</span>
-          @if (state.cart.itemCount > 0) {
-          <span class="cart-count">{{ state.cart.itemCount }}</span>
+          @if (cartCount() > 0) {
+          <span class="cart-count">{{ cartCount() }}</span>
           }
         </button>
 
-        @if (state.isOpen) {
+        @if (isCartOpen()) {
         <div class="cart-dropdown dropdown animate-slide-up">
           <div class="dropdown-header">
             <h3>Shopping Bag</h3>
-            <span class="item-total-count">{{ state.cart.itemCount }} items</span>
+            <span class="item-total-count">{{ cartCount() }} items</span>
           </div>
 
           <div class="cart-items-list">
-            @for (item of state.cart.items; track item.id) {
+            @for (item of cartItems(); track item.id) {
             <div class="cart-item-mini">
               <div class="item-img-wrapper">
-                <img [src]="item.product.imageUrl" [alt]="item.product.name" class="mini-item-image">
+                <img [src]="item.thumbnail || item.product.imageUrl || item.product.thumbnail"
+                  [alt]="item.title || item.product.name" class="mini-item-image">
               </div>
               <div class="mini-item-info">
                 <div class="mini-item-top">
-                  <p class="mini-item-name">{{ item.product.name }}</p>
+                  <p class="mini-item-name">{{ item.title || item.product.title || item.product.name }}</p>
                   <button class="remove-item-btn" (click)="removeFromCart(item.id)" title="Remove item">
                     &times;
                   </button>
@@ -48,7 +48,7 @@
                     <span class="qty-val">{{ item.quantity }}</span>
                     <button class="qty-btn" (click)="updateQuantity(item.id, item.quantity, 1)">+</button>
                   </div>
-                  <p class="mini-item-price">${{ item.product.price * item.quantity }}</p>
+                  <p class="mini-item-price">{{ (item.product.price * item.quantity) | currency }}</p>
                 </div>
               </div>
             </div>
@@ -61,11 +61,11 @@
             }
           </div>
 
-          @if (state.cart.items.length > 0) {
+          @if (cartCount() > 0) {
           <div class="dropdown-footer">
             <div class="cart-total-mini">
               <span class="total-label">Subtotal</span>
-              <span class="total-value">${{ state.cart.total }}</span>
+              <span class="total-value">{{ cartTotal() | currency }}</span>
             </div>
             <button class="btn btn-primary checkout-btn" (click)="navigateToCheckout()">
               Proceed to Checkout
@@ -75,58 +75,52 @@
         </div>
         }
       </div>
-      }
 
       <div class="user-menu">
-        <button class="user-btn" (click)="toggleDropdown()" [class.active]="showDropdown">
-          @if (isLoggedIn && currentUser?.image) {
-          <img [src]="currentUser?.image" [alt]="currentUser?.name" class="user-profile-img">
+        <button class="user-btn" (click)="toggleDropdown()" [class.active]="showDropdown()">
+          @if (isLoggedIn() && currentUser()?.image) {
+          <img [src]="currentUser()?.image" [alt]="currentUser()?.name" class="user-profile-img">
           } @else {
           <span class="user-icon">👤</span>
           }
 
-          @if (isLoggedIn && currentUser) {
           <span class="user-name">
-            {{ currentUser.name }}
+            @if (isLoggedIn() && currentUser()) {
+            {{ currentUser()?.name || currentUser()?.username }}
+            } @else {
+            Guest
+            }
           </span>
-          }
-          @if (!isLoggedIn) {
-          <span class="user-name">Guest</span>
-          }
           <span class="dropdown-arrow">▼</span>
         </button>
 
-        @if (showDropdown) {
+        @if (showDropdown()) {
         <div class="dropdown animate-slide-up">
-          @if (isLoggedIn && currentUser) {
+          @if (isLoggedIn() && currentUser()) {
           <div class="dropdown-header-user">
-            <p class="dropdown-user-name">{{ currentUser.name }}</p>
-            <p class="dropdown-user-email">{{ currentUser.email }}</p>
+            <p class="dropdown-user-name">{{ currentUser()?.name || currentUser()?.username }}</p>
+            <p class="dropdown-user-email">{{ currentUser()?.email }}</p>
           </div>
           <div class="dropdown-divider"></div>
           }
 
-          @if (!isLoggedIn) {
+          @if (!isLoggedIn()) {
           <button class="dropdown-item" (click)="onLoginClick()">
-            <span class="icon">🔑</span>
-            Login
+            <span class="icon">🔑</span> Login
           </button>
           }
 
-          @if (isLoggedIn) {
+          @if (isLoggedIn()) {
           <button class="dropdown-item" (click)="navigateToProfile()">
-            <span class="icon">👤</span>
-            My Profile
+            <span class="icon">👤</span> My Profile
           </button>
 
           <button class="dropdown-item" (click)="toggleCart()">
-            <span class="icon">🛍️</span>
-            My Bag
+            <span class="icon">🛍️</span> My Bag
           </button>
 
           <button class="dropdown-item logout" (click)="onLogoutClick()">
-            <span class="icon">🚪</span>
-            Logout
+            <span class="icon">🚪</span> Logout
           </button>
           }
         </div>

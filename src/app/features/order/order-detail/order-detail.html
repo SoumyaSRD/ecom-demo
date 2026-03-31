@@ -1,147 +1,149 @@
 <div class="order-detail-container glass animate-slide-up">
-    <!-- Back Button -->
     <div class="back-nav">
         <button class="btn-back" (click)="backToOrders()">
             <span class="icon">←</span> Back to My Orders
         </button>
     </div>
 
-    <!-- Loading State -->
-    <div class="loading-state" *ngIf="loading">
+    @if (loading()) {
+    <div class="loading-state">
         <div class="spinner"></div>
         <p>Retrieving order details...</p>
     </div>
+    }
 
-    <!-- Error State -->
-    <div class="error-state" *ngIf="error">
+    @if (error(); as error) {
+    <div class="error-state">
         <div class="error-icon">⚠️</div>
         <h3>{{ error }}</h3>
         <button class="btn btn-primary" (click)="backToOrders()">Return to Orders</button>
     </div>
+    }
 
-    <!-- Order Content -->
-    <div class="order-content" *ngIf="!loading && !error && order">
-        <!-- Order Header -->
-        <div class="order-header">
-            <div class="header-main">
-                <div class="order-id-group">
-                    <span class="label">Order ID</span>
-                    <h2 class="order-id">#{{ order.id }}</h2>
-                </div>
-                <div class="status-group">
-                    <span class="label">Status</span>
-                    <span class="status-badge" [class]="getStatusClass(order.status)">
-                        {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-                    </span>
-                </div>
+    @if (!loading() && order(); as order) {
+    <div class="order-header">
+        <div class="header-main">
+            <div class="order-id-group">
+                <span class="label">Order ID</span>
+                <h2 class="order-id">#{{ order.id }}</h2>
             </div>
-            <div class="header-details">
-                <div class="detail-item">
-                    <span class="detail-label">Placed On</span>
-                    <span class="detail-value">{{ order.createdAt | date:'mediumDate' }}</span>
+            <div class="status-group">
+                <span class="label">Status</span>
+                <span class="status-badge" [class]="getStatusClass(order.status)">
+                    {{ order.status | titlecase }}
+                </span>
+            </div>
+        </div>
+        <div class="header-details">
+            <div class="detail-item">
+                <span class="detail-label">Placed On</span>
+                <span class="detail-value">{{ order.createdAt | date:'mediumDate' }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Payment Method</span>
+                <span class="detail-value">{{ order.paymentMethod }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="order-grid">
+        <div class="items-section card">
+            <h3>Items in Order</h3>
+            <div class="items-list">
+                @for (item of order.items; track item.productId) {
+                <div class="order-item">
+                    <div class="item-img-wrapper">
+                        <img [src]="item.productImage" [alt]="item.productName" class="item-image"
+                            onerror="this.src='https://via.placeholder.com/80x80?text=Product'">
+                    </div>
+                    <div class="item-info">
+                        <h4 class="item-name">{{ item.productName }}</h4>
+                        <p class="item-meta">Quantity: {{ item.quantity }} • {{ item.price | currency }} each</p>
+                    </div>
+                    <div class="item-total">
+                        <span class="total-label">Subtotal</span>
+                        <span class="total-value">{{ item.totalPrice | currency }}</span>
+                    </div>
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">Payment Method</span>
-                    <span class="detail-value">{{ order.paymentMethod }}</span>
-                </div>
+                }
             </div>
         </div>
 
-        <!-- Order Grid -->
-        <div class="order-grid">
-            <!-- Items Section -->
-            <div class="items-section card">
-                <h3>Items in Order</h3>
-                <div class="items-list">
-                    <div class="order-item" *ngFor="let item of order.items">
-                        <div class="item-img-wrapper">
-                            <img [src]="item.productImage" [alt]="item.productName" class="item-image"
-                                onerror="this.src='https://via.placeholder.com/80x80?text=Product'">
-                        </div>
-                        <div class="item-info">
-                            <h4 class="item-name">{{ item.productName }}</h4>
-                            <p class="item-meta">Quantity: {{ item.quantity }} • ${{ item.price.toFixed(2) }} each</p>
-                        </div>
-                        <div class="item-total">
-                            <span class="total-label">Subtotal</span>
-                            <span class="total-value">${{ item.totalPrice.toFixed(2) }}</span>
-                        </div>
+        <div class="summary-section">
+            <div class="shipping-card card">
+                <h3>Shipping Address</h3>
+                @if (order.shippingAddress; as address) {
+                <div class="address-details">
+                    <p>{{ address.street }}</p>
+                    <p>{{ address.city }}, {{ address.state }} {{ address.zipCode }}</p>
+                    <p>{{ address.country }}</p>
+                </div>
+                }
+            </div>
+
+            <div class="summary-card card">
+                <h3>Order Summary</h3>
+                <div class="summary-rows">
+                    <div class="summary-row">
+                        <span class="row-label">Subtotal</span>
+                        <span class="row-value">{{ order.totalAmount | currency }}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="row-label">Shipping</span>
+                        <span class="row-value">Free</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="row-label">Estimated Tax</span>
+                        <span class="row-value">{{ 0 | currency }}</span>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="summary-row total">
+                        <span class="row-label">Order Total</span>
+                        <span class="row-value">{{ order.totalAmount | currency }}</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Shipping & Summary -->
-            <div class="summary-section">
-                <!-- Shipping Address Card -->
-                <div class="shipping-card card">
-                    <h3>Shipping Address</h3>
-                    <div class="address-details" *ngIf="order.shippingAddress">
-                        <p>{{ order.shippingAddress.street }}</p>
-                        <p>{{ order.shippingAddress.city }}, {{ order.shippingAddress.state }} {{
-                            order.shippingAddress.zipCode }}</p>
-                        <p>{{ order.shippingAddress.country }}</p>
-                    </div>
-                </div>
-
-                <!-- Order Summary Card -->
-                <div class="summary-card card">
-                    <h3>Order Summary</h3>
-                    <div class="summary-rows">
-                        <div class="summary-row">
-                            <span class="row-label">Subtotal</span>
-                            <span class="row-value">${{ order.totalAmount.toFixed(2) }}</span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="row-label">Shipping</span>
-                            <span class="row-value">Free</span>
-                        </div>
-                        <div class="summary-row">
-                            <span class="row-label">Estimated Tax</span>
-                            <span class="row-value">$0.00</span>
-                        </div>
-                        <div class="divider"></div>
-                        <div class="summary-row total">
-                            <span class="row-label">Order Total</span>
-                            <span class="row-value">${{ order.totalAmount.toFixed(2) }}</span>
+            <div class="tracker-card card">
+                <h3>Tracking Information</h3>
+                <div class="status-tracker">
+                    <div class="tracker-step active">
+                        <div class="step-icon">✓</div>
+                        <div class="step-info">
+                            <p class="step-name">Confirmed</p>
+                            <p class="step-date">{{ order.createdAt | date:'short' }}</p>
                         </div>
                     </div>
-                </div>
 
-                <!-- Order Status Tracker (Visual Only) -->
-                <div class="tracker-card card">
-                    <h3>Tracking Information</h3>
-                    <div class="status-tracker">
-                        <div class="tracker-step" [class.active]="true">
-                            <div class="step-icon">✓</div>
-                            <div class="step-info">
-                                <p class="step-name">Confirmed</p>
-                                <p class="step-date">{{ order.createdAt | date:'short' }}</p>
-                            </div>
+                    <div class="tracker-step" [class.active]="order.status !== 'pending'">
+                        <div class="step-icon">
+                            {{ order.status !== 'pending' ? '✓' : '2' }}
                         </div>
-                        <div class="tracker-step" [class.active]="order.status !== 'pending'">
-                            <div class="step-icon" *ngIf="order.status !== 'pending'">✓</div>
-                            <div class="step-icon" *ngIf="order.status === 'pending'">2</div>
-                            <div class="step-info">
-                                <p class="step-name">Processing</p>
-                            </div>
+                        <div class="step-info">
+                            <p class="step-name">Processing</p>
                         </div>
-                        <div class="tracker-step" [class.active]="['shipped', 'delivered'].includes(order.status)">
-                            <div class="step-icon" *ngIf="['shipped', 'delivered'].includes(order.status)">✓</div>
-                            <div class="step-icon" *ngIf="!['shipped', 'delivered'].includes(order.status)">3</div>
-                            <div class="step-info">
-                                <p class="step-name">Shipped</p>
-                            </div>
+                    </div>
+
+                    <div class="tracker-step" [class.active]="['shipped', 'delivered'].includes(order.status)">
+                        <div class="step-icon">
+                            {{ ['shipped', 'delivered'].includes(order.status) ? '✓' : '3' }}
                         </div>
-                        <div class="tracker-step" [class.active]="order.status === 'delivered'">
-                            <div class="step-icon" *ngIf="order.status === 'delivered'">✓</div>
-                            <div class="step-icon" *ngIf="order.status !== 'delivered'">4</div>
-                            <div class="step-info">
-                                <p class="step-name">Delivered</p>
-                            </div>
+                        <div class="step-info">
+                            <p class="step-name">Shipped</p>
+                        </div>
+                    </div>
+
+                    <div class="tracker-step" [class.active]="order.status === 'delivered'">
+                        <div class="step-icon">
+                            {{ order.status === 'delivered' ? '✓' : '4' }}
+                        </div>
+                        <div class="step-info">
+                            <p class="step-name">Delivered</p>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    }
 </div>

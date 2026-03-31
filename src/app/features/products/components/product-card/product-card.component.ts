@@ -1,7 +1,9 @@
 import { Component, EventEmitter, Input, Output, inject, OnInit, OnDestroy } from '@angular/core';
-import { Subject, takeUntil, take, map } from 'rxjs';
+import { Subject, takeUntil, map, Observable } from 'rxjs';
+import { Store } from '@ngrx/store';
 import { Product } from '../../../../core/models/product.model';
-import { CartService } from '../../../../core/services/cart.service';
+import * as CartActions from '../../../../store/cart/cart.actions';
+import * as CartSelectors from '../../../../store/cart/cart.selectors';
 
 @Component({
   selector: 'app-product-card',
@@ -15,43 +17,33 @@ export class ProductCardComponent implements OnInit, OnDestroy {
   @Input() compact: boolean = false;
   @Output() addToCart = new EventEmitter<Product>();
 
-  private cartService = inject(CartService);
+  private store = inject(Store);
   private destroy$ = new Subject<void>();
 
   isInCart = false;
   quantityInCart = 0;
 
   ngOnInit(): void {
-    this.cartService.cartState$
+    this.store.select(CartSelectors.selectCartItems)
       .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.updateCartStatus();
+      .subscribe(items => {
+        const item = items.find(i => i.product.id === this.product.id);
+        this.isInCart = !!item;
+        this.quantityInCart = item ? item.quantity : 0;
       });
   }
 
   onAddToCart(): void {
-    this.cartService.addToCart(this.product);
+    this.store.dispatch(CartActions.addToCart({ product: this.product, quantity: 1 }));
   }
 
   onRemoveFromCart(): void {
-    this.cartService.cartState$.pipe(
-      take(1),
-      map(state => state.cart.items.find(i => i.product.id === this.product.id))
-    ).subscribe(item => {
-      if (item) {
-        this.cartService.removeFromCart(item.id);
-      }
-    });
+    this.store.dispatch(CartActions.decreaseQuantity({ productId: this.product.id }));
   }
 
   onGoToCart(): void {
-    this.cartService.openCart();
+    this.store.dispatch(CartActions.openCart());
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  updateCartStatus(): void {
-    this.isInCart = this.cartService.isInCart(this.product.id);
-    this.quantityInCart = this.cartService.getItemQuantity(this.product.id);
   }
 
   getStars(rating: number): string[] {

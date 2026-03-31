@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
   HttpInterceptor,
   HttpRequest,
@@ -7,34 +7,37 @@ import {
   HttpErrorResponse
 } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { AuthService } from '../services/auth.service';
+import { catchError, map, take, switchMap } from 'rxjs/operators';
+import { Store } from '@ngrx/store';
+import * as AuthSelectors from '../../store/auth/auth.selectors';
+import * as AuthActions from '../../store/auth/auth.actions';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-  constructor(private authService: AuthService) { }
+  private store = inject(Store);
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    const token = this.authService.getToken();
+    return this.store.select(AuthSelectors.selectAuthState).pipe(
+      take(1),
+      switchMap(authState => {
+        const token = authState.token;
 
-    console.log('[AuthInterceptor] URL:', req);
-    console.log('[AuthInterceptor] Token exists:', !!token);
-
-    if (token) {
-      req = req.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`
+        if (token) {
+          req = req.clone({
+            setHeaders: {
+              Authorization: `Bearer ${token}`
+            }
+          });
         }
-      });
-      console.log('[AuthInterceptor] Added Authorization header');
-    }
 
-    return next.handle(req).pipe(
-      catchError((error: HttpErrorResponse) => {
-        if (error.status === 401) {
-          this.authService.logout();
-        }
-        return throwError(() => error);
+        return next.handle(req).pipe(
+          catchError((error: HttpErrorResponse) => {
+            if (error.status === 401) {
+              this.store.dispatch(AuthActions.logout());
+            }
+            return throwError(() => error);
+          })
+        );
       })
     );
   }

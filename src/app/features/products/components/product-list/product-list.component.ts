@@ -1,7 +1,9 @@
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
-import { Subject, takeUntil } from 'rxjs';
-import { ProductService } from '../../../../core/services/product.service';
-import { CartService } from '../../../../core/services/cart.service';
+import { Store } from '@ngrx/store';
+import { combineLatest, map, Observable } from 'rxjs';
+import * as ProductActions from '../../../../store/products/products.actions';
+import * as ProductSelectors from '../../../../store/products/products.selectors';
+import * as CartActions from '../../../../store/cart/cart.actions';
 import { Product } from '../../../../core/models/product.model';
 
 @Component({
@@ -10,36 +12,37 @@ import { Product } from '../../../../core/models/product.model';
   templateUrl: './product-list.component.html',
   styleUrl: './product-list.component.css'
 })
-export class ProductListComponent implements OnInit, OnDestroy {
-  private productService = inject(ProductService);
-  private cartService = inject(CartService);
+export class ProductListComponent implements OnInit {
+  private store = inject(Store);
 
-  products$ = this.productService.productState$;
+  products$: Observable<Product[]> = this.store.select(ProductSelectors.selectFilteredProducts);
+  loading$: Observable<boolean> = this.store.select(ProductSelectors.selectProductsLoading);
+  filter$: Observable<any> = this.store.select(ProductSelectors.selectProductFilter);
 
-  private destroy$ = new Subject<void>();
+  // View state mapping to match the original template's expectation of productState$
+  vm$ = combineLatest({
+    filteredProducts: this.products$,
+    loading: this.loading$,
+    filter: this.filter$
+  });
+
   lastAddedProduct: string = '';
 
   ngOnInit(): void {
-    this.loadProducts();
-  }
-
-  loadProducts(): void {
-    this.productService.loadProducts().pipe(
-      takeUntil(this.destroy$)
-    ).subscribe();
+    this.store.dispatch(ProductActions.loadProducts());
   }
 
   onSearch(searchTerm: string): void {
-    this.productService.updateFilter({ search: searchTerm });
+    this.store.dispatch(ProductActions.setFilter({ filter: { search: searchTerm } }));
   }
 
   onFilterChange(filter: any): void {
-    this.productService.updateFilter(filter);
+    this.store.dispatch(ProductActions.setFilter({ filter }));
   }
 
-  onAddToCart(product: any): void {
-    this.cartService.addToCart(product);
-    this.lastAddedProduct = product.name;
+  onAddToCart(product: Product): void {
+    this.store.dispatch(CartActions.addToCart({ product, quantity: 1 }));
+    this.lastAddedProduct = product.title || product.name || '';
 
     setTimeout(() => {
       this.lastAddedProduct = '';
@@ -47,15 +50,10 @@ export class ProductListComponent implements OnInit, OnDestroy {
   }
 
   onRetry(): void {
-    this.loadProducts();
+    this.store.dispatch(ProductActions.loadProducts());
   }
 
   clearFilter(): void {
-    this.productService.clearFilter();
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+    this.store.dispatch(ProductActions.clearFilter());
   }
 }

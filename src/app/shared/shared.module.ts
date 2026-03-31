@@ -18,7 +18,6 @@ import { FilterPipe } from './pipes/filter-pipe';
 
 @NgModule({
   declarations: [
-    HeaderComponent,
     SidebarComponent,
     FooterComponent,
     LoadingSpinnerComponent,
@@ -30,7 +29,8 @@ import { FilterPipe } from './pipes/filter-pipe';
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    RouterModule
+    RouterModule,
+    HeaderComponent
   ],
   exports: [
     HeaderComponent,

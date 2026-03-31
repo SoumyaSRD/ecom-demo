@@ -1,66 +1,46 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Component, inject, input, OnInit, computed } from '@angular/core';
+import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
 import { Order } from '../../../core/models/order.model';
-import { OrderService } from '../../../core/services/order.service';
+import * as OrderSelectors from '../../../store/order/order.selectors';
+import * as OrderActions from '../../../store/order/order.actions';
 
 @Component({
   selector: 'app-order-detail',
-  standalone: false,
+  standalone: true, // Standard for modern Angular
   templateUrl: './order-detail.html',
   styleUrl: './order-detail.css'
 })
-export class OrderDetailComponent implements OnInit, OnDestroy {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private orderService = inject(OrderService);
+export class OrderDetailComponent implements OnInit {
+  private readonly store = inject(Store);
+  private readonly router = inject(Router);
 
-  order: Order | null = null;
-  loading = false;
-  error: string | null = null;
+  // --- Route State ---
+  // If 'withComponentInputBinding()' is enabled in app.config.ts, 
+  // Angular automatically maps the :id param to this input.
+  readonly id = input.required<string>();
 
-  private destroy$ = new Subject<void>();
+  // --- Store State (Signals) ---
+  readonly order = toSignal(this.store.select(OrderSelectors.selectSelectedOrder));
+  readonly loading = toSignal(this.store.select(OrderSelectors.selectOrderLoading), { initialValue: false });
+  readonly error = toSignal(this.store.select(OrderSelectors.selectOrderError));
 
+  // --- Lifecycle ---
   ngOnInit(): void {
-    this.route.params.pipe(takeUntil(this.destroy$)).subscribe(params => {
-      const orderId = params['id'];
-      if (orderId) {
-        this.loadOrderDetails(orderId);
-      }
-    });
+    // We dispatch the load action once. 
+    // If the ID changes (e.g., navigating from one order to another), 
+    // the input signal 'id' updates, and you could use an effect() if needed.
+    this.store.dispatch(OrderActions.loadOrderById({ id: this.id() }));
   }
 
-  loadOrderDetails(id: string): void {
-    this.loading = true;
-    this.error = null;
-
-    this.orderService.getOrderById(id)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (order) => {
-          this.order = order;
-          this.loading = false;
-          if (!order) {
-            this.error = 'Order not found';
-          }
-        },
-        error: (err) => {
-          this.error = 'Failed to load order details';
-          this.loading = false;
-        }
-      });
-  }
-
+  // --- UI Helpers ---
   getStatusClass(status: Order['status']): string {
     return `status-${status}`;
   }
 
   backToOrders(): void {
     this.router.navigate(['/orders']);
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 }

@@ -1,8 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, tap, catchError, of, map } from 'rxjs';
+import { Observable, tap, catchError, of, map, take } from 'rxjs';
+import { Store } from '@ngrx/store';
 import { AuthApiService } from './auth-api.service';
-import { AuthResponse, LoginCredentials, RegisterData, AuthState, User } from '../models/auth.model';
+import { AuthResponse, LoginCredentials, RegisterData, User } from '../models/auth.model';
+import * as AuthActions from '../../store/auth/auth.actions';
+import * as AuthSelectors from '../../store/auth/auth.selectors';
 
 @Injectable({
   providedIn: 'root'
@@ -10,171 +13,45 @@ import { AuthResponse, LoginCredentials, RegisterData, AuthState, User } from '.
 export class AuthService {
   private authApi = inject(AuthApiService);
   private router = inject(Router);
+  private store = inject(Store);
 
   private readonly TOKEN_KEY = 'auth_token';
   private readonly USER_KEY = 'user_data';
-
-  private authStateSubject = new BehaviorSubject<AuthState>({
-    isAuthenticated: false,
-    user: null,
-    token: null,
-    loading: false,
-    error: null
-  });
-
-  public authState$ = this.authStateSubject.asObservable();
-  public isLoggedIn$ = this.authState$.pipe(
-    map(state => state.isAuthenticated)
-  );
   private readonly REDIRECT_URL_KEY = 'redirect_url';
 
-  constructor() {
-    this.initializeAuthFromStorage();
-  }
+  public authState$ = this.store.select(AuthSelectors.selectAuthState);
+  public isLoggedIn$ = this.store.select(AuthSelectors.selectIsAuthenticated);
+  public currentUser$ = this.store.select(AuthSelectors.selectCurrentUser);
 
-  private initializeAuthFromStorage(): void {
-    const token = localStorage.getItem(this.TOKEN_KEY);
-    const userStr = localStorage.getItem(this.USER_KEY);
-
-    if (token && userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        this.authStateSubject.next({
-          isAuthenticated: true,
-          user,
-          token,
-          loading: false,
-          error: null
-        });
-      } catch (error) {
-        this.clearStorage();
-      }
-    }
-  }
+  constructor() { }
 
   login(credentials: LoginCredentials): Observable<boolean> {
-    this.setLoadingState(true);
-
-    return this.authApi.login(credentials).pipe(
-      tap((response: AuthResponse) => {
-        this.handleAuthSuccess(response);
-        this.router.navigate(['/products']);
-      }),
-      map(() => true),
-      catchError((error) => {
-        this.handleError(error);
-        return of(false);
-      })
-    );
-  }
-
-  register(userData: RegisterData): Observable<boolean> {
-    this.setLoadingState(true);
-
-    return this.authApi.register(userData).pipe(
-      tap((response: AuthResponse) => {
-        this.handleAuthSuccess(response);
-        this.router.navigate(['/products']);
-      }),
-      map(() => true),
-      catchError((error) => {
-        this.handleError(error);
-        return of(false);
-      })
+    this.store.dispatch(AuthActions.login({ credentials }));
+    // We return an observable that tracks success for components that need it
+    return this.isLoggedIn$.pipe(
+      take(2), // Wait for one change
+      map(isLoggedIn => isLoggedIn)
     );
   }
 
   logout(): void {
-    this.authApi.logout().subscribe({
-      next: () => {
-        this.clearAuthState();
-        this.router.navigate(['/products']);
-      },
-      error: () => {
-        this.clearAuthState();
-        this.router.navigate(['/products']);
-      }
-    });
+    this.store.dispatch(AuthActions.logout());
   }
 
   getCurrentUser(): User | null {
-    return this.authStateSubject.value.user;
+    let user: User | null = null;
+    this.currentUser$.pipe(take(1)).subscribe(u => user = u);
+    return user;
   }
 
   isAuthenticated(): boolean {
-    return this.authStateSubject.value.isAuthenticated;
+    let authenticated = false;
+    this.isLoggedIn$.pipe(take(1)).subscribe(a => authenticated = a);
+    return authenticated;
   }
-
-  refreshToken(): Observable<boolean> {
-    return this.authApi.refreshToken().pipe(
-      tap((response: AuthResponse) => {
-        this.handleAuthSuccess(response);
-      }),
-      map(() => true),
-      catchError((error) => {
-        this.handleError(error);
-        this.logout();
-        return of(false);
-      })
-    );
-  }
-
-
-
 
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
-  }
-
-  hasRole(role: string): boolean {
-    const user = this.getCurrentUser();
-    return user?.role === role;
-  }
-
-  private handleAuthSuccess(response: AuthResponse): void {
-    const user: User = {
-      ...response,
-      name: `${response.firstName} ${response.lastName}`,
-      refreshToken: response.token || ''
-    };
-
-    localStorage.setItem(this.TOKEN_KEY, response.token);
-    localStorage.setItem(this.USER_KEY, JSON.stringify(user));
-
-    this.authStateSubject.next({
-      isAuthenticated: true,
-      user,
-      token: response.token,
-      loading: false,
-      error: null
-    });
-  }
-
-  private handleError(error: any): void {
-    this.authStateSubject.next({
-      ...this.authStateSubject.value,
-      loading: false,
-      error: error.message || 'Authentication failed'
-    });
-  }
-
-  private setLoadingState(loading: boolean): void {
-    this.authStateSubject.next({
-      ...this.authStateSubject.value,
-      loading,
-      error: loading ? null : this.authStateSubject.value.error
-    });
-  }
-
-  private clearAuthState(): void {
-    this.clearStorage();
-    this.authStateSubject.next({
-      isAuthenticated: false,
-      user: null,
-      token: null,
-      loading: false,
-      error: null
-    });
   }
 
   setRedirectUrl(url: string): void {
@@ -186,12 +63,6 @@ export class AuthService {
   }
 
   clearRedirectUrl(): void {
-    localStorage.removeItem(this.REDIRECT_URL_KEY);
-  }
-
-  private clearStorage(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
     localStorage.removeItem(this.REDIRECT_URL_KEY);
   }
 }

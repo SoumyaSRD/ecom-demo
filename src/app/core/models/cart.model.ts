@@ -5,6 +5,9 @@ export interface CartItem {
   product: Product;
   quantity: number;
   addedAt: Date;
+  // Fallbacks for display
+  title?: string;
+  thumbnail?: string;
 }
 
 export interface Cart {

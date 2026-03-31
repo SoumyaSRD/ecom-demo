@@ -1,173 +1,77 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
-import { Cart, CartItem, CartState, Product } from '../models/cart.model';
+import { Store } from '@ngrx/store';
+import { Observable, take, map } from 'rxjs';
+import { CartState, Product } from '../models/cart.model';
+import * as CartActions from '../../store/cart/cart.actions';
+import * as CartSelectors from '../../store/cart/cart.selectors';
 
 @Injectable({
   providedIn: 'root'
 })
 export class CartService {
   private readonly CART_KEY = 'shopping_cart';
+  private store = inject(Store);
 
-  private cartStateSubject = new BehaviorSubject<CartState>({
-    cart: this.getInitialCart(),
-    isOpen: false,
-    loading: false,
-    error: null
-  });
-
-  public cartState$ = this.cartStateSubject.asObservable();
+  public cartState$: Observable<CartState> = this.store.select(CartSelectors.selectCartState);
 
   constructor() {
     this.loadCartFromStorage();
+    
+    // Persist cart to storage on every change
+    this.store.select(CartSelectors.selectCart).subscribe(cart => {
+      if (cart.items.length > 0 || localStorage.getItem(this.CART_KEY)) {
+        localStorage.setItem(this.CART_KEY, JSON.stringify(cart));
+      }
+    });
   }
 
   addToCart(product: Product, quantity: number = 1): void {
-    const currentState = this.cartStateSubject.value;
-    const existingItemIndex = currentState.cart.items.findIndex(
-      item => item.product.id === product.id
-    );
-
-    let updatedItems: CartItem[];
-    
-    if (existingItemIndex >= 0) {
-      updatedItems = [...currentState.cart.items];
-      updatedItems[existingItemIndex].quantity += quantity;
-    } else {
-      const newItem: CartItem = {
-        id: this.generateCartItemId(),
-        product,
-        quantity,
-        addedAt: new Date()
-      };
-      updatedItems = [...currentState.cart.items, newItem];
-    }
-
-    const updatedCart = this.calculateCartTotals(updatedItems);
-    
-    this.cartStateSubject.next({
-      ...currentState,
-      cart: updatedCart
-    });
-    
-    this.saveCartToStorage(updatedCart);
+    this.store.dispatch(CartActions.addToCart({ product, quantity }));
   }
 
   removeFromCart(itemId: string): void {
-    const currentState = this.cartStateSubject.value;
-    const updatedItems = currentState.cart.items.filter(item => item.id !== itemId);
-    const updatedCart = this.calculateCartTotals(updatedItems);
-    
-    this.cartStateSubject.next({
-      ...currentState,
-      cart: updatedCart
-    });
-    
-    this.saveCartToStorage(updatedCart);
+    this.store.dispatch(CartActions.removeFromCart({ itemId }));
   }
 
   updateQuantity(itemId: string, quantity: number): void {
-    if (quantity <= 0) {
-      this.removeFromCart(itemId);
-      return;
-    }
-
-    const currentState = this.cartStateSubject.value;
-    const updatedItems = currentState.cart.items.map(item =>
-      item.id === itemId ? { ...item, quantity } : item
-    );
-    
-    const updatedCart = this.calculateCartTotals(updatedItems);
-    
-    this.cartStateSubject.next({
-      ...currentState,
-      cart: updatedCart
-    });
-    
-    this.saveCartToStorage(updatedCart);
+    this.store.dispatch(CartActions.updateQuantity({ itemId, quantity }));
   }
 
   clearCart(): void {
-    const emptyCart = this.getInitialCart();
-    const currentState = this.cartStateSubject.value;
-    
-    this.cartStateSubject.next({
-      ...currentState,
-      cart: emptyCart
-    });
-    
-    this.saveCartToStorage(emptyCart);
+    this.store.dispatch(CartActions.clearCart());
   }
 
   openCart(): void {
-    const currentState = this.cartStateSubject.value;
-    this.cartStateSubject.next({
-      ...currentState,
-      isOpen: true
-    });
+    this.store.dispatch(CartActions.openCart());
   }
 
   closeCart(): void {
-    const currentState = this.cartStateSubject.value;
-    this.cartStateSubject.next({
-      ...currentState,
-      isOpen: false
-    });
+    this.store.dispatch(CartActions.closeCart());
   }
 
   toggleCart(): void {
-    const currentState = this.cartStateSubject.value;
-    this.cartStateSubject.next({
-      ...currentState,
-      isOpen: !currentState.isOpen
-    });
-  }
-
-  getCartItemCount(): number {
-    return this.cartStateSubject.value.cart.itemCount;
-  }
-
-  getCartTotal(): number {
-    return this.cartStateSubject.value.cart.total;
+    this.store.dispatch(CartActions.toggleCart());
   }
 
   isInCart(productId: number): boolean {
-    return this.cartStateSubject.value.cart.items.some(
-      item => item.product.id === productId
-    );
+    let result = false;
+    this.store.select(CartSelectors.selectCartItems)
+      .pipe(take(1))
+      .subscribe(items => {
+        result = items.some(item => item.product.id === productId);
+      });
+    return result;
   }
 
   getItemQuantity(productId: number): number {
-    const item = this.cartStateSubject.value.cart.items.find(
-      item => item.product.id === productId
-    );
-    return item?.quantity || 0;
-  }
-
-  private getInitialCart(): Cart {
-    return {
-      items: [],
-      total: 0,
-      itemCount: 0
-    };
-  }
-
-  private calculateCartTotals(items: CartItem[]): Cart {
-    const total = items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-    const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-    
-    return {
-      items,
-      total,
-      itemCount
-    };
-  }
-
-  private generateCartItemId(): string {
-    return `cart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  }
-
-  private saveCartToStorage(cart: Cart): void {
-    localStorage.setItem(this.CART_KEY, JSON.stringify(cart));
+    let result = 0;
+    this.store.select(CartSelectors.selectCartItems)
+      .pipe(take(1))
+      .subscribe(items => {
+        const item = items.find(item => item.product.id === productId);
+        result = item ? item.quantity : 0;
+      });
+    return result;
   }
 
   private loadCartFromStorage(): void {
@@ -175,28 +79,11 @@ export class CartService {
     if (cartStr) {
       try {
         const cart = JSON.parse(cartStr);
-        // Validate cart structure: check for essential product properties
-        const isValid = cart.items && Array.isArray(cart.items) && cart.items.every((item: any) => 
-          item.product && 
-          (item.product.id !== undefined) && 
-          (item.product.title || item.product.name) &&
-          (item.product.price !== undefined)
-        );
-
-        if (!isValid) {
-          console.warn('Invalid cart data found in storage. Clearing cart.');
-          this.clearCart();
-          return;
+        if (cart && cart.items) {
+          this.store.dispatch(CartActions.restoreCart({ cart }));
         }
-
-        const currentState = this.cartStateSubject.value;
-        this.cartStateSubject.next({
-          ...currentState,
-          cart
-        });
       } catch (error) {
         console.error('Failed to load cart from storage:', error);
-        this.clearCart();
       }
     }
   }

@@ -1,140 +1,142 @@
 <div class="user-profile-container">
-    @if (loading) {
-        <div class="loading-state">
-            <div class="spinner"></div>
-            <p>Loading profile...</p>
-        </div>
+    @if (loading$ | async) {
+    <div class="loading-state">
+        <div class="spinner"></div>
+        <p>Loading profile...</p>
+    </div>
     }
 
-    @if (error) {
-        <div class="error-state">
-            <div class="error-icon">⚠️</div>
-            <p>{{ error }}</p>
-            <button class="retry-btn" (click)="loadUserData()">Retry</button>
-        </div>
+    @if (error$ | async; as error) {
+    <div class="error-state">
+        <div class="error-icon">⚠️</div>
+        <p>{{ error }}</p>
+        <button class="retry-btn" (click)="loadUserData()">Retry</button>
+    </div>
     }
 
-    @if (!loading && !error && currentUser) {
-        <div class="profile-content">
-            <!-- Profile Header -->
-            <div class="profile-header">
-                <div class="profile-avatar">
-                    <img [src]="currentUser.image || 'https://via.placeholder.com/150x150?text=Avatar'"
-                        [alt]="currentUser.name || 'Profile'" class="avatar-image"
-                        onerror="this.src='https://via.placeholder.com/150x150?text=Avatar'">
-                </div>
-                <div class="profile-info">
-                    <h1 class="profile-name">{{ currentUser.name || currentUser.username }}</h1>
-                    <p class="profile-email">{{ currentUser.email }}</p>
-                    <p class="profile-member">Member since {{ currentYear }}</p>
-                    @if (!isEditing) {
-                        <button class="edit-profile-btn" (click)="onEditProfile()">
-                            Edit Profile
-                        </button>
-                    }
-                </div>
+    @if (!(loading$ | async) && (currentUser$ | async); as currentUser) {
+    <div class="profile-content">
+        <!-- Profile Header -->
+        <div class="profile-header">
+            <div class="profile-avatar">
+                <img [src]="currentUser.image || 'https://via.placeholder.com/150x150?text=Avatar'"
+                    [alt]="currentUser.name || 'Profile'" class="avatar-image"
+                    onerror="this.src='https://via.placeholder.com/150x150?text=Avatar'">
             </div>
-
-            <!-- Profile Edit Form -->
-            @if (isEditing) {
-                <div class="profile-edit">
-                    <h2>Edit Profile</h2>
-                    <form class="edit-form">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="firstName">First Name</label>
-                                <input type="text" id="firstName" [(ngModel)]="editedUser.firstName" name="firstName">
-                            </div>
-                            <div class="form-group">
-                                <label for="lastName">Last Name</label>
-                                <input type="text" id="lastName" [(ngModel)]="editedUser.lastName" name="lastName">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label for="email">Email</label>
-                            <input type="email" id="email" [(ngModel)]="editedUser.email" name="email">
-                        </div>
-                        <div class="form-group">
-                            <label for="username">Username</label>
-                            <input type="text" id="username" [(ngModel)]="editedUser.username" name="username">
-                        </div>
-                        <div class="form-actions">
-                            <button type="button" class="save-btn" (click)="onSaveProfile()">Save Changes</button>
-                            <button type="button" class="cancel-btn" (click)="onCancelEdit()">Cancel</button>
-                        </div>
-                    </form>
-                </div>
-            }
-
-            <!-- Profile Stats -->
-            <div class="profile-stats">
-                <div class="stat-card">
-                    <h3>{{ getTotalOrders() }}</h3>
-                    <p>Total Orders</p>
-                </div>
-                <div class="stat-card">
-                    <h3>${{ getTotalSpent().toFixed(2) }}</h3>
-                    <p>Total Spent</p>
-                </div>
-                <div class="stat-card">
-                    <h3>{{ userOrders.filter(o => o.status === 'delivered').length }}</h3>
-                    <p>Completed Orders</p>
-                </div>
-            </div>
-
-            <!-- Recent Orders -->
-            <div class="recent-orders">
-                <div class="section-header">
-                    <h2>Recent Orders</h2>
-                    <button class="view-all-btn" routerLink="/orders">View All</button>
-                </div>
-
-                <div class="orders-list">
-                    @for (order of getRecentOrders(); track order.id) {
-                        <div class="order-summary">
-                            <div class="order-info">
-                                <h4>Order #{{ order.id }}</h4>
-                                <p>{{ order.items.length }} items • ${{ order.totalAmount.toFixed(2) }}</p>
-                                <p class="order-date">{{ order.createdAt | date:'shortDate' }}</p>
-                            </div>
-                            <div class="order-status">
-                                <span class="status-badge" [class]="'status-' + order.status">
-                                    {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
-                                </span>
-                            </div>
-                            <button class="view-order-btn" (click)="onViewOrder(order.id)">View Details</button>
-                        </div>
-                    } @empty {
-                        <div class="no-orders">
-                            <p>No recent orders</p>
-                            <button class="shop-btn" routerLink="/products">Start Shopping</button>
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <!-- Account Actions -->
-            <div class="account-actions">
-                <h2>Account Actions</h2>
-                <div class="actions-grid">
-                    <button class="action-btn" routerLink="/orders">
-                        <span class="btn-icon">📦</span>
-                        <span>Order History</span>
-                    </button>
-                    <button class="action-btn" routerLink="/checkout">
-                        <span class="btn-icon">🛒</span>
-                        <span>Shopping Cart</span>
-                    </button>
-                    <button class="action-btn">
-                        <span class="btn-icon">⚙️</span>
-                        <span>Settings</span>
-                    </button>
-                    <button class="action-btn danger" (click)="onLogout()">
-                        <span class="btn-icon">🚪</span>
-                        <span>Logout</span>
-                    </button>
-                </div>
+            <div class="profile-info">
+                <h1 class="profile-name">{{ currentUser.name || currentUser.username }}</h1>
+                <p class="profile-email">{{ currentUser.email }}</p>
+                <p class="profile-member">Member since {{ currentYear }}</p>
+                @if (!isEditing) {
+                <button class="edit-profile-btn" (click)="onEditProfile()">
+                    Edit Profile
+                </button>
+                }
             </div>
         </div>
+
+        <!-- Profile Edit Form -->
+        @if (isEditing) {
+        <div class="profile-edit">
+            <h2>Edit Profile</h2>
+            <form class="edit-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="firstName">First Name</label>
+                        <input type="text" id="firstName" [(ngModel)]="editedUser.firstName" name="firstName">
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">Last Name</label>
+                        <input type="text" id="lastName" [(ngModel)]="editedUser.lastName" name="lastName">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" [(ngModel)]="editedUser.email" name="email">
+                </div>
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" [(ngModel)]="editedUser.username" name="username">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="save-btn" (click)="onSaveProfile()">Save Changes</button>
+                    <button type="button" class="cancel-btn" (click)="onCancelEdit()">Cancel</button>
+                </div>
+            </form>
+        </div>
+        }
+
+        <!-- Profile Stats -->
+        @if (userOrders$ | async; as orders) {
+        <div class="profile-stats">
+            <div class="stat-card">
+                <h3>{{ orders.length }}</h3>
+                <p>Total Orders</p>
+            </div>
+            <div class="stat-card">
+                <h3>${{ getTotalSpent(orders).toFixed(2) }}</h3>
+                <p>Total Spent</p>
+            </div>
+            <div class="stat-card">
+                <h3>{{ getCompletedOrdersCount(orders) }}</h3>
+                <p>Completed Orders</p>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="recent-orders">
+            <div class="section-header">
+                <h2>Recent Orders</h2>
+                <button class="view-all-btn" routerLink="/orders">View All</button>
+            </div>
+
+            <div class="orders-list">
+                @for (order of getRecentOrders(orders); track order.id) {
+                <div class="order-summary">
+                    <div class="order-info">
+                        <h4>Order #{{ order.id }}</h4>
+                        <p>{{ order.items.length }} items • ${{ order.totalAmount.toFixed(2) }}</p>
+                        <p class="order-date">{{ order.createdAt | date:'shortDate' }}</p>
+                    </div>
+                    <div class="order-status">
+                        <span class="status-badge" [class]="'status-' + order.status">
+                            {{ order.status.charAt(0).toUpperCase() + order.status.slice(1) }}
+                        </span>
+                    </div>
+                    <button class="view-order-btn" (click)="onViewOrder(order.id)">View Details</button>
+                </div>
+                } @empty {
+                <div class="no-orders">
+                    <p>No recent orders</p>
+                    <button class="shop-btn" routerLink="/products">Start Shopping</button>
+                </div>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- Account Actions -->
+        <div class="account-actions">
+            <h2>Account Actions</h2>
+            <div class="actions-grid">
+                <button class="action-btn" routerLink="/orders">
+                    <span class="btn-icon">📦</span>
+                    <span>Order History</span>
+                </button>
+                <button class="action-btn" routerLink="/checkout">
+                    <span class="btn-icon">🛒</span>
+                    <span>Shopping Cart</span>
+                </button>
+                <button class="action-btn">
+                    <span class="btn-icon">⚙️</span>
+                    <span>Settings</span>
+                </button>
+                <button class="action-btn danger" (click)="onLogout()">
+                    <span class="btn-icon">🚪</span>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
+    </div>
     }
 </div>

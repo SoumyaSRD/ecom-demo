@@ -1,119 +1,89 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
 import { Order } from '../../../core/models/order.model';
-import { OrderService } from '../../../core/services/order.service';
+import * as OrderSelectors from '../../../store/order/order.selectors';
+import * as OrderActions from '../../../store/order/order.actions';
 
 @Component({
   selector: 'app-order-list',
-  standalone: false,
+  standalone: true, // Modern standard
   templateUrl: './order-list.html',
   styleUrl: './order-list.css',
 })
-export class OrderListComponent implements OnInit, OnDestroy {
-  private orderService = inject(OrderService);
-  private router = inject(Router);
+export class OrderListComponent implements OnInit {
+  private readonly store = inject(Store);
+  private readonly router = inject(Router);
 
-  orders: Order[] = [];
-  filteredOrders: Order[] = [];
-  loading = false;
-  error: string | null = null;
+  // --- Store State (converted to Signals) ---
+  readonly loading = toSignal(this.store.select(OrderSelectors.selectOrderLoading), { initialValue: false });
+  readonly error = toSignal(this.store.select(OrderSelectors.selectOrderError));
+  readonly allOrders = toSignal(this.store.select(OrderSelectors.selectAllOrders), { initialValue: [] });
 
-  // Filter & Search states
-  searchQuery = '';
-  statusFilter: Order['status'] | 'all' = 'all';
-  sortBy: 'date-desc' | 'date-asc' | 'total-desc' | 'total-asc' = 'date-desc';
+  // --- Local UI State (Signals) ---
+  readonly searchQuery = signal('');
+  readonly statusFilter = signal<Order['status'] | 'all'>('all');
+  readonly sortBy = signal<'date-desc' | 'date-asc' | 'total-desc' | 'total-asc'>('date-desc');
 
-  private destroy$ = new Subject<void>();
+  // --- Computed State (Automatic Filtering) ---
+  // This replaces combineLatest, applyFilters(), and manual subscriptions.
+  readonly filteredOrders = computed(() => {
+    const orders = this.allOrders();
+    const query = this.searchQuery().toLowerCase();
+    const status = this.statusFilter();
+    const sort = this.sortBy();
 
-  ngOnInit(): void {
-    this.loadOrders();
-  }
+    let result = [...orders];
 
-  loadOrders(): void {
-    this.loading = true;
-    this.error = null;
-
-    this.orderService.getOrders()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (orders: Order[]) => {
-          this.orders = orders;
-          this.applyFilters();
-          this.loading = false;
-        },
-        error: (err: any) => {
-          this.error = 'Failed to load orders. Please try again.';
-          this.loading = false;
-        }
-      });
-  }
-
-  applyFilters(): void {
-    let result = [...this.orders];
-
-    // Search by Order ID or Product Name
-    if (this.searchQuery) {
-      const query = this.searchQuery.toLowerCase();
-      result = result.filter(order => 
-        order.id.toLowerCase().includes(query) || 
+    // 1. Search Filter
+    if (query) {
+      result = result.filter(order =>
+        order.id.toLowerCase().includes(query) ||
         order.items.some(item => item.productName.toLowerCase().includes(query))
       );
     }
 
-    // Filter by Status
-    if (this.statusFilter !== 'all') {
-      result = result.filter(order => order.status === this.statusFilter);
+    // 2. Status Filter
+    if (status !== 'all') {
+      result = result.filter(order => order.status === status);
     }
 
-    // Sort
+    // 3. Sorting
     result.sort((a, b) => {
-      switch (this.sortBy) {
-        case 'date-desc':
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        case 'date-asc':
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        case 'total-desc':
-          return b.totalAmount - a.totalAmount;
-        case 'total-asc':
-          return a.totalAmount - b.totalAmount;
-        default:
-          return 0;
+      switch (sort) {
+        case 'date-desc': return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'date-asc': return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'total-desc': return b.totalAmount - a.totalAmount;
+        case 'total-asc': return a.totalAmount - b.totalAmount;
+        default: return 0;
       }
     });
 
-    this.filteredOrders = result;
+    return result;
+  });
+
+  ngOnInit(): void {
+    this.store.dispatch(OrderActions.loadOrders());
   }
 
+  // --- Event Handlers ---
   onSearchChange(query: string): void {
-    this.searchQuery = query;
-    this.applyFilters();
+    this.searchQuery.set(query);
   }
 
-  onStatusChange(status: any): void {
-    this.statusFilter = status;
-    this.applyFilters();
+  onStatusChange(status: Order['status'] | 'all'): void {
+    this.statusFilter.set(status);
   }
 
   onSortChange(sort: any): void {
-    this.sortBy = sort;
-    this.applyFilters();
+    this.sortBy.set(sort);
   }
 
+  // --- Utilities ---
   getStatusClass(status: Order['status']): string {
     return `status-${status}`;
-  }
-
-  getStatusText(status: Order['status']): string {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  }
-
-  formatDate(date: Date): string {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
   }
 
   viewOrderDetails(orderId: string): void {
@@ -124,8 +94,7 @@ export class OrderListComponent implements OnInit, OnDestroy {
     console.log('Track order:', orderId);
   }
 
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
+  onRetry(): void {
+    this.store.dispatch(OrderActions.loadOrders());
   }
 }

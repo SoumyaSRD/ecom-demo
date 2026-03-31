@@ -1,7 +1,8 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
+import { Store } from '@ngrx/store';
 import { ModalService } from './shared/services/modal.service';
-import { SidebarService } from './services/sidebar.service';
+import * as SidebarSelectors from './store/sidebar/sidebar.selectors';
 
 @Component({
   selector: 'app-root',
@@ -11,7 +12,7 @@ import { SidebarService } from './services/sidebar.service';
 })
 export class AppComponent implements OnInit, OnDestroy {
   private modalService = inject(ModalService);
-  private sidebarService = inject(SidebarService);
+  private store = inject(Store);
   private cdr = inject(ChangeDetectorRef);
 
   showModal = false;
@@ -31,7 +32,7 @@ export class AppComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges(); // Force change detection
       });
 
-    this.sidebarService.isOpen$
+    this.store.select(SidebarSelectors.selectIsSidebarOpen)
       .pipe(takeUntil(this.destroy$))
       .subscribe(isOpen => {
         this.isSidebarCollapsed = !isOpen;

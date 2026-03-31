@@ -12,29 +12,22 @@
     (filterChange)="onFilterChange($event)" (clearFilter)="clearFilter()"></app-search-filter>
 
   <div class="products-grid">
-    @if (products$ | async; as productState) {
-      @if (productState.loading) {
+    @if (vm$ | async; as state) {
+      @if (state.loading) {
         <app-loading-spinner message="Loading products..."></app-loading-spinner>
       }
 
-      @if (productState.error) {
-        <app-error-message [message]="productState.error" [showRetry]="true"
-          (retry)="onRetry()"></app-error-message>
-      }
+      <div class="products-grid-content" *ngIf="!state.loading">
+        @for (product of state.filteredProducts; track product.id) {
+          <app-product-card [product]="product" [showAddToCart]="true"></app-product-card>
+        }
 
-      @if (!productState.loading && !productState.error) {
-        <div class="products-grid-content">
-          @for (product of productState.filteredProducts; track product.id) {
-            <app-product-card [product]="product" [showAddToCart]="true" (addToCart)="onAddToCart($event)"></app-product-card>
-          }
-
-          @if (productState.filteredProducts.length === 0) {
-            <div class="no-products">
-              <p>No products found matching your criteria.</p>
-            </div>
-          }
-        </div>
-      }
+        @if (state.filteredProducts.length === 0) {
+          <div class="no-products">
+            <p>No products found matching your criteria.</p>
+          </div>
+        }
+      </div>
     }
   </div>
 </div>

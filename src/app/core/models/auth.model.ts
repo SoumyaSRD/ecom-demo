@@ -25,6 +25,7 @@ export interface AuthResponse {
   image: string;
   token: string;
   role?: string; // Added for compatibility
+  accessToken?: string;
 }
 
 export interface LoginCredentials {

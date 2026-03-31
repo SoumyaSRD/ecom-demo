@@ -1,76 +1,57 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, Subject, takeUntil } from 'rxjs';
-import { User } from '../../../core/models/auth.model';
-import { AuthService } from '../../../core/services/auth.service';
-import { CartService } from '../../../core/services/cart.service';
-import { CartState } from '../../../core/models/cart.model';
-import { ModalService } from '../../services/modal.service';
+import { Component, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
 
+import { ModalService } from '../../services/modal.service';
+import * as AuthSelectors from '../../../store/auth/auth.selectors';
+import * as AuthActions from '../../../store/auth/auth.actions';
+import * as CartSelectors from '../../../store/cart/cart.selectors';
+import * as CartActions from '../../../store/cart/cart.actions';
 
 @Component({
   selector: 'app-header',
-  standalone: false,
+  standalone: true, // Updated to Standalone
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css'
 })
-export class HeaderComponent implements OnInit, OnDestroy {
-  isLoggedIn = false;
-  currentUser: User | null = null;
-  showDropdown = false;
-  cartState$: Observable<CartState>;
+export class HeaderComponent {
+  private readonly store = inject(Store);
+  private readonly router = inject(Router);
+  private readonly modalService = inject(ModalService);
 
-  private destroy$ = new Subject<void>();
+  // --- UI State (Local) ---
+  readonly showDropdown = signal(false);
 
-  constructor(
-    private authService: AuthService,
-    private cartService: CartService,
-    private modalService: ModalService,
-    private router: Router
-  ) {
-    this.cartState$ = this.cartService.cartState$;
-  }
+  // --- Store State (Signals) ---
+  // toSignal automatically unsubscribes when the component is destroyed.
+  readonly isLoggedIn = toSignal(this.store.select(AuthSelectors.selectIsAuthenticated), { initialValue: false });
+  readonly currentUser = toSignal(this.store.select(AuthSelectors.selectCurrentUser));
 
-  ngOnInit(): void {
-    this.authService.isLoggedIn$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(isLoggedIn => {
-        this.isLoggedIn = isLoggedIn;
-        if (isLoggedIn) {
-          this.currentUser = this.authService.getCurrentUser();
-        } else {
-          this.currentUser = null;
-        }
-      });
+  readonly cartItems = toSignal(this.store.select(CartSelectors.selectCartItems), { initialValue: [] });
+  readonly cartCount = toSignal(this.store.select(CartSelectors.selectCartItemCount), { initialValue: 0 });
+  readonly cartTotal = toSignal(this.store.select(CartSelectors.selectCartTotal), { initialValue: 0 });
+  readonly isCartOpen = toSignal(this.store.select(CartSelectors.selectIsCartOpen), { initialValue: false });
 
-    this.authService.authState$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(state => {
-        if (state.isAuthenticated) {
-          this.currentUser = state.user;
-        }
-      });
-  }
-
+  // --- Actions ---
   toggleDropdown(): void {
-    this.showDropdown = !this.showDropdown;
+    this.showDropdown.update(v => !v);
   }
 
   closeDropdown(): void {
-    this.showDropdown = false;
+    this.showDropdown.set(false);
   }
 
   onLoginClick(): void {
     this.closeDropdown();
-    this.modalService.open({
-      id: 'login-modal',
-      data: {}
-    });
+    this.modalService.open({ id: 'login-modal', data: {} });
   }
 
   onLogoutClick(): void {
     this.closeDropdown();
-    this.authService.logout();
+    this.store.dispatch(AuthActions.logout());
   }
 
   navigateToProfile(): void {
@@ -79,25 +60,23 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   toggleCart(): void {
-    this.cartService.toggleCart();
+    this.store.dispatch(CartActions.toggleCart());
   }
 
   updateQuantity(itemId: string, currentQuantity: number, delta: number): void {
-    this.cartService.updateQuantity(itemId, currentQuantity + delta);
+    const newQuantity = currentQuantity + delta;
+    if (newQuantity > 0) {
+      this.store.dispatch(CartActions.updateQuantity({ itemId, quantity: newQuantity }));
+    }
   }
 
   removeFromCart(itemId: string): void {
-    this.cartService.removeFromCart(itemId);
+    this.store.dispatch(CartActions.removeFromCart({ itemId }));
   }
 
   navigateToCheckout(): void {
     this.closeDropdown();
-    this.cartService.closeCart();
+    this.store.dispatch(CartActions.closeCart());
     this.router.navigate(['/checkout']);
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 }
