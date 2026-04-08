@@ -6,7 +6,7 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "app-practice": {
+    "ecom-demo": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -66,10 +66,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "app-practice:build:production"
+              "buildTarget": "ecom-demo:build:production"
             },
             "development": {
-              "buildTarget": "app-practice:build:development"
+              "buildTarget": "ecom-demo:build:development"
             }
           },
           "defaultConfiguration": "development"

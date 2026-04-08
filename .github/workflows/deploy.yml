@@ -3,16 +3,24 @@ name: Build and Deploy to GitHub Pages
 on:
   push:
     branches:
-      - main # Change this to your default branch name if different
+      - main
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout code
@@ -21,22 +29,25 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20' # Use the version matching your project
-          cache: 'npm'
+          node-version: 20
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build project
-        run: npm run build -- --base-href /app-practice/ # Ensure the base-href matches your repo name
+      - name: Build Angular App
+        run: npm run build -- --configuration production --base-href /ecom-demo/
 
-      - name: Setup Pages
+      - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
+
+      - name: Copy index.html to 404.html for SPA routing
+        run: cp dist/ecom-demo/browser/index.html dist/ecom-demo/browser/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist/app-practice/browser # Angular 17+ build path structure
+          path: dist/ecom-demo/browser
 
       - name: Deploy to GitHub Pages
         id: deployment

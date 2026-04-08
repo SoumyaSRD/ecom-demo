@@ -1,6 +1,6 @@
 # Project User Stories
 
-This document outlines the detailed user stories for the `app-practice` e-commerce application. The application is built using Angular and NgRx for state management.
+This document outlines the detailed user stories for the `ecom-demo` e-commerce application. The application is built using Angular and NgRx for state management.
 
 ## 1. Product Browsing and Discovery
 

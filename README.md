@@ -56,7 +56,7 @@ Follow these instructions to set up and run the project locally.
 1.  **Clone the repository**:
     ```bash
     git clone <repository-url>
-    cd app-practice
+    cd ecom-demo
     ```
 2.  **Install dependencies**:
     ```bash
