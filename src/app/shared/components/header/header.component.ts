@@ -5,10 +5,10 @@ import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { ModalService } from '../../services/modal.service';
-import * as AuthSelectors from '../../../store/auth/auth.selectors';
-import * as AuthActions from '../../../store/auth/auth.actions';
-import * as CartSelectors from '../../../store/cart/cart.selectors';
-import * as CartActions from '../../../store/cart/cart.actions';
+import * as AuthSelectors from '../../../core/store/auth/auth.selectors';
+import * as AuthActions from '../../../core/store/auth/auth.actions';
+import * as CartSelectors from '../../../core/store/cart/cart.selectors';
+import * as CartActions from '../../../core/store/cart/cart.actions';
 
 @Component({
   selector: 'app-header',

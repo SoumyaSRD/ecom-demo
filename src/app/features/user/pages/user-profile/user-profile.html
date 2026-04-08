@@ -1,12 +1,12 @@
 <div class="user-profile-container">
-    @if (loading$ | async) {
+    @if (loading()) {
     <div class="loading-state">
         <div class="spinner"></div>
         <p>Loading profile...</p>
     </div>
     }
 
-    @if (error$ | async; as error) {
+    @if (error(); as error) {
     <div class="error-state">
         <div class="error-icon">⚠️</div>
         <p>{{ error }}</p>
@@ -14,7 +14,7 @@
     </div>
     }
 
-    @if (!(loading$ | async) && (currentUser$ | async); as currentUser) {
+    @if (!loading() && currentUser(); as currentUser) {
     <div class="profile-content">
         <!-- Profile Header -->
         <div class="profile-header">
@@ -27,7 +27,7 @@
                 <h1 class="profile-name">{{ currentUser.name || currentUser.username }}</h1>
                 <p class="profile-email">{{ currentUser.email }}</p>
                 <p class="profile-member">Member since {{ currentYear }}</p>
-                @if (!isEditing) {
+                @if (!isEditing()) {
                 <button class="edit-profile-btn" (click)="onEditProfile()">
                     Edit Profile
                 </button>
@@ -36,7 +36,7 @@
         </div>
 
         <!-- Profile Edit Form -->
-        @if (isEditing) {
+        @if (isEditing()) {
         <div class="profile-edit">
             <h2>Edit Profile</h2>
             <form class="edit-form">
@@ -67,18 +67,17 @@
         }
 
         <!-- Profile Stats -->
-        @if (userOrders$ | async; as orders) {
         <div class="profile-stats">
             <div class="stat-card">
-                <h3>{{ orders.length }}</h3>
+                <h3>{{ allOrders().length }}</h3>
                 <p>Total Orders</p>
             </div>
             <div class="stat-card">
-                <h3>${{ getTotalSpent(orders).toFixed(2) }}</h3>
+                <h3>${{ totalSpent().toFixed(2) }}</h3>
                 <p>Total Spent</p>
             </div>
             <div class="stat-card">
-                <h3>{{ getCompletedOrdersCount(orders) }}</h3>
+                <h3>{{ completedOrdersCount() }}</h3>
                 <p>Completed Orders</p>
             </div>
         </div>
@@ -91,7 +90,7 @@
             </div>
 
             <div class="orders-list">
-                @for (order of getRecentOrders(orders); track order.id) {
+                @for (order of recentOrders(); track order.id) {
                 <div class="order-summary">
                     <div class="order-info">
                         <h4>Order #{{ order.id }}</h4>
@@ -113,7 +112,6 @@
                 }
             </div>
         </div>
-        }
 
         <!-- Account Actions -->
         <div class="account-actions">

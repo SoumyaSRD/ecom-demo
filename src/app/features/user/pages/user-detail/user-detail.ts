@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { Test } from '../../../../services/test';
+import { Component, inject } from '@angular/core';
+import { FakeApiService } from '../../../../core/services/fakeapi.service';
 
 @Component({
   selector: 'app-user-detail',
@@ -8,8 +8,9 @@ import { Test } from '../../../../services/test';
   styleUrl: './user-detail.css',
 })
 export class UserDetail {
+  private fakeApi = inject(FakeApiService);
 
-  constructor(private test: Test) {
-    this.test.getDummy().subscribe(data => console.log(data));
+  constructor() {
+    this.fakeApi.getUsers().subscribe(data => console.log(data));
   }
 }

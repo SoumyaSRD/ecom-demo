@@ -3,12 +3,24 @@
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
   border-bottom: 1px solid var(--glass-border);
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  left: var(--sidebar-width);
   z-index: 1000;
   height: var(--header-height);
-  transition: all 0.3s ease;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: var(--shadow-glass);
+}
+
+:host-context(.sidebar-collapsed) .header {
+  left: var(--sidebar-collapsed);
+}
+
+@media (max-width: 1024px) {
+  .header {
+    left: var(--sidebar-collapsed);
+  }
 }
 
 .header-container {

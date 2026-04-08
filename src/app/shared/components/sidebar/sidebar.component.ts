@@ -1,10 +1,11 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, inject, computed, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
 import { Store } from '@ngrx/store';
-import * as SidebarActions from '../../../store/sidebar/sidebar.actions';
-import * as SidebarSelectors from '../../../store/sidebar/sidebar.selectors';
-import * as AuthSelectors from '../../../store/auth/auth.selectors';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import * as SidebarActions from '../../../core/store/sidebar/sidebar.actions';
+import * as SidebarSelectors from '../../../core/store/sidebar/sidebar.selectors';
+import * as AuthSelectors from '../../../core/store/auth/auth.selectors';
 
 interface MenuItem {
   label: string;
@@ -18,46 +19,36 @@ interface MenuItem {
   selector: 'app-sidebar',
   standalone: false,
   templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.css'
+  styleUrl: './sidebar.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SidebarComponent implements OnInit, OnDestroy {
-  private store = inject(Store);
-  private router = inject(Router);
+export class SidebarComponent {
+  private readonly store = inject(Store);
+  private readonly router = inject(Router);
 
-  isCollapsed = false;
-  isLoggedIn = false;
+  // --- Store State (Signals) ---
+  readonly isLoggedIn = toSignal(this.store.select(AuthSelectors.selectIsAuthenticated), { initialValue: false });
+  readonly isSidebarOpen = toSignal(this.store.select(SidebarSelectors.selectIsSidebarOpen), { initialValue: true });
+  
+  // Derived state
+  readonly isCollapsed = computed(() => !this.isSidebarOpen());
 
-  private destroy$ = new Subject<void>();
-
-  mainMenuItems: MenuItem[] = [
+  readonly mainMenuItems: MenuItem[] = [
     { label: 'Products', icon: 'bi bi-shop', route: '/products' }
   ];
 
-  userMenuItems: MenuItem[] = [
+  readonly userMenuItems: MenuItem[] = [
     { label: 'Orders', icon: 'bi bi-bag', route: '/orders', requiresAuth: true },
     { label: 'Profile', icon: 'bi bi-person', route: '/user/profile', requiresAuth: true }
   ];
 
-  ngOnInit(): void {
-    this.store.select(AuthSelectors.selectIsAuthenticated)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(isLoggedIn => {
-        this.isLoggedIn = isLoggedIn;
-      });
-
-    this.store.select(SidebarSelectors.selectIsSidebarOpen)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(isOpen => {
-        this.isCollapsed = !isOpen;
-      });
-  }
+  // Computed signal for visible items
+  readonly visibleUserMenuItems = computed(() => 
+    this.userMenuItems.filter(item => !item.requiresAuth || this.isLoggedIn())
+  );
 
   toggleSidebar(): void {
     this.store.dispatch(SidebarActions.toggleSidebar());
-  }
-
-  getVisibleUserMenuItems(): MenuItem[] {
-    return this.userMenuItems.filter(item => !item.requiresAuth || this.isLoggedIn);
   }
 
   onMenuClick(item: MenuItem): void {
@@ -67,9 +58,5 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.router.navigate([item.route]);
     }
   }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
 }
+

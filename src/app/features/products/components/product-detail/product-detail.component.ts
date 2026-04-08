@@ -1,119 +1,100 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, switchMap, of, take, map } from 'rxjs';
-import { Product } from '../../../../core/models/product.model';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { switchMap, of, map } from 'rxjs';
 import { ProductService } from '../../../../core/services/product.service';
 import { CartService } from '../../../../core/services/cart.service';
-import { CartItem } from '../../../../core/models/cart.model';
 
 @Component({
   selector: 'app-product-detail',
   standalone: false,
   templateUrl: './product-detail.component.html',
-  styleUrls: ['./product-detail.component.css']
+  styleUrls: ['./product-detail.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ProductDetailComponent implements OnInit, OnDestroy {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private productService = inject(ProductService);
-  private cartService = inject(CartService);
+export class ProductDetailComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly productService = inject(ProductService);
+  private readonly cartService = inject(CartService);
 
-  product: Product | null = null;
-  loading = true;
-  error: string | null = null;
-  quantity = 1;
-  selectedImage: string = '';
-  isInCart = false;
-  quantityInCart = 0;
-
-  private destroy$ = new Subject<void>();
-
-  ngOnInit(): void {
+  // --- Signals from Observables ---
+  readonly product = toSignal(
     this.route.paramMap.pipe(
-      takeUntil(this.destroy$),
       switchMap(params => {
         const id = params.get('id');
-        if (id) {
-          this.loading = true;
-          return this.productService.getProductById(+id);
-        }
-        return of(null);
+        return id ? this.productService.getProductById(+id) : of(null);
       })
-    ).subscribe({
-      next: (product) => {
-        this.product = product;
-        if (product) {
-          this.selectedImage = product.thumbnail;
-          this.updateCartStatus();
-        }
-        this.loading = false;
-      },
-      error: (err) => {
-        this.error = 'Failed to load product details. Please try again later.';
-        this.loading = false;
-      }
-    });
+    )
+  );
 
-    this.cartService.cartState$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        this.updateCartStatus();
-      });
-  }
+  readonly cartState = toSignal(this.cartService.cartState$);
 
-  updateCartStatus(): void {
-    if (this.product) {
-      this.isInCart = this.cartService.isInCart(this.product.id);
-      this.quantityInCart = this.cartService.getItemQuantity(this.product.id);
-    }
-  }
+  // --- Local UI State (Signals) ---
+  readonly quantity = signal(1);
+  readonly selectedImageOverride = signal<string | null>(null);
+
+  // --- Computed State ---
+  readonly selectedImage = computed(() => 
+    this.selectedImageOverride() || this.product()?.thumbnail || ''
+  );
+
+  readonly isInCart = computed(() => {
+    const p = this.product();
+    const items = this.cartState()?.cart?.items || [];
+    return p ? items.some(item => item.product.id === p.id) : false;
+  });
+
+  readonly quantityInCart = computed(() => {
+    const p = this.product();
+    const items = this.cartState()?.cart?.items || [];
+    const item = p ? items.find(item => item.product.id === p.id) : null;
+    return item ? item.quantity : 0;
+  });
+
+  readonly loading = computed(() => !this.product() && !this.error());
+  readonly error = signal<string | null>(null);
 
   selectImage(image: string): void {
-    this.selectedImage = image;
+    this.selectedImageOverride.set(image);
   }
 
   increaseQuantity(): void {
-    if (this.product && this.quantity < this.product.stock) {
-      this.quantity++;
+    const p = this.product();
+    if (p && this.quantity() < p.stock) {
+      this.quantity.update(q => q + 1);
     }
   }
 
   decreaseQuantity(): void {
-    if (this.quantity > 1) {
-      this.quantity--;
+    if (this.quantity() > 1) {
+      this.quantity.update(q => q - 1);
     }
   }
 
   onAddToCart(): void {
-    if (this.product) {
-      this.cartService.addToCart(this.product, this.quantity);
+    const p = this.product();
+    if (p) {
+      this.cartService.addToCart(p, this.quantity());
     }
   }
 
   onRemoveFromCart(): void {
-    if (this.product) {
-      this.cartService.cartState$.pipe(
-        take(1),
-        map(state => state.cart.items.find((i: CartItem) => i.product.id === this.product!.id))
-      ).subscribe((item: CartItem | undefined) => {
-        if (item) {
-          this.cartService.removeFromCart(item.id);
-        }
-      });
+    const p = this.product();
+    if (p) {
+      const items = this.cartState()?.cart?.items || [];
+      const item = items.find(i => i.product.id === p.id);
+      if (item) {
+        this.cartService.removeFromCart(item.id);
+      }
     }
   }
 
   onGoToCart(): void {
     this.cartService.openCart();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   goBack(): void {
     this.router.navigate(['/products']);
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 }

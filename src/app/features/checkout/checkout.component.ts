@@ -1,64 +1,50 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
 import { Store } from '@ngrx/store';
+import { toSignal } from '@angular/core/rxjs-interop';
+
 import { OrderService } from '../../core/services/order.service';
-import { CartItem } from '../../core/models/cart.model';
 import { ModalService } from '../../shared/services/modal.service';
-import * as AuthSelectors from '../../store/auth/auth.selectors';
-import * as CartSelectors from '../../store/cart/cart.selectors';
-import * as CartActions from '../../store/cart/cart.actions';
-import * as AuthActions from '../../store/auth/auth.actions';
+import * as AuthSelectors from '../../core/store/auth/auth.selectors';
+import * as CartSelectors from '../../core/store/cart/cart.selectors';
+import * as CartActions from '../../core/store/cart/cart.actions';
 
 @Component({
   selector: 'app-checkout',
   standalone: false,
   templateUrl: './checkout.component.html',
-  styleUrl: './checkout.component.css'
+  styleUrl: './checkout.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class CheckoutComponent implements OnInit, OnDestroy {
-  private store = inject(Store);
-  private orderService = inject(OrderService);
-  private modalService = inject(ModalService);
-  private router = inject(Router);
+export class CheckoutComponent {
+  private readonly store = inject(Store);
+  private readonly orderService = inject(OrderService);
+  private readonly modalService = inject(ModalService);
+  private readonly router = inject(Router);
 
-  isLoggedIn = false;
-  cartItems: CartItem[] = [];
-  cartTotal = 0;
+  // --- Store State (Signals) ---
+  readonly isLoggedIn = toSignal(this.store.select(AuthSelectors.selectIsAuthenticated), { initialValue: false });
+  readonly cartItems = toSignal(this.store.select(CartSelectors.selectCartItems), { initialValue: [] });
+  readonly cartTotal = toSignal(this.store.select(CartSelectors.selectCartTotal), { initialValue: 0 });
+  
+  // Local UI State (using traditional properties for now as they're updated in subscriptions/callbacks)
   isProcessing = false;
 
-  private destroy$ = new Subject<void>();
-
-  ngOnInit(): void {
-    this.store.select(AuthSelectors.selectIsAuthenticated)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(isLoggedIn => {
-        this.isLoggedIn = isLoggedIn;
-      });
-
-    this.store.select(CartSelectors.selectCartState)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(state => {
-        this.cartItems = state.cart.items;
-        this.cartTotal = state.cart.total;
-      });
-  }
-
   onProceedToCheckout(): void {
-    if (!this.isLoggedIn) {
+    if (!this.isLoggedIn()) {
       this.modalService.open({
         id: 'login-modal',
         data: { message: 'Please login to proceed with checkout' }
       }, (result) => {
         if (result?.success) {
-          // Auth effects usually handle navigation, but here we might already be on checkout
+          // Auth effects usually handle navigation
         }
       });
 
       return;
     }
 
-    if (this.cartItems.length === 0) {
+    if (this.cartItems().length === 0) {
       this.modalService.open({
         id: 'error-modal',
         data: { message: 'Your cart is empty' }
@@ -80,8 +66,7 @@ export class CheckoutComponent implements OnInit, OnDestroy {
       country: 'USA'
     };
 
-    this.orderService.createOrder(this.cartItems, shippingAddress, 'credit-card')
-      .pipe(takeUntil(this.destroy$))
+    this.orderService.createOrder(this.cartItems(), shippingAddress, 'credit-card')
       .subscribe({
         next: (order) => {
           this.isProcessing = false;
@@ -110,9 +95,5 @@ export class CheckoutComponent implements OnInit, OnDestroy {
         }
       });
   }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
 }
+

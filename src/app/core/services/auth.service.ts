@@ -4,8 +4,8 @@ import { Observable, tap, catchError, of, map, take } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { AuthApiService } from './auth-api.service';
 import { AuthResponse, LoginCredentials, RegisterData, User } from '../models/auth.model';
-import * as AuthActions from '../../store/auth/auth.actions';
-import * as AuthSelectors from '../../store/auth/auth.selectors';
+import * as AuthActions from '../../core/store/auth/auth.actions';
+import * as AuthSelectors from '../../core/store/auth/auth.selectors';
 
 @Injectable({
   providedIn: 'root'
@@ -66,3 +66,4 @@ export class AuthService {
     localStorage.removeItem(this.REDIRECT_URL_KEY);
   }
 }
+

@@ -1,15 +1,18 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { Order } from '../../../core/models/order.model';
-import * as OrderSelectors from '../../../store/order/order.selectors';
-import * as OrderActions from '../../../store/order/order.actions';
+import * as OrderSelectors from '../store/order.selectors';
+import * as OrderActions from '../store/order.actions';
 
 @Component({
   selector: 'app-order-list',
   standalone: true, // Modern standard
+  imports: [CommonModule, FormsModule],
   templateUrl: './order-list.html',
   styleUrl: './order-list.css',
 })

@@ -4,23 +4,23 @@
       <span class="icon">←</span> Back to Products
     </button>
 
-    @if (loading) {
+    @if (loading()) {
       <div class="loading-state">
         <app-loading-spinner message="Loading product details..."></app-loading-spinner>
       </div>
     }
 
-    @if (error) {
+    @if (error()) {
       <div class="error-state">
-        <app-error-message [message]="error" [showRetry]="true" (retry)="ngOnInit()"></app-error-message>
+        <app-error-message [message]="error()!" [showRetry]="true"></app-error-message>
       </div>
     }
 
-    @if (!loading && !error && product) {
+    @if (!loading() && !error() && product(); as product) {
       <div class="product-detail-content animate-slide-up">
         <div class="product-gallery">
           <div class="main-image-wrapper card">
-            <img [src]="selectedImage" [alt]="product.title" class="main-image">
+            <img [src]="selectedImage()" [alt]="product.title" class="main-image">
           </div>
           
           @if (product.images && product.images.length > 1) {
@@ -28,7 +28,7 @@
               @for (image of product.images; track $index) {
                 <div 
                   class="thumbnail-wrapper card" 
-                  [class.active]="selectedImage === image"
+                  [class.active]="selectedImage() === image"
                   (click)="selectImage(image)"
                 >
                   <img [src]="image" [alt]="product.title" class="thumbnail-image">
@@ -66,11 +66,11 @@
           </div>
 
           <div class="purchase-actions">
-            @if (!isInCart) {
+            @if (!isInCart()) {
               <div class="quantity-selector card">
-                <button class="qty-btn" (click)="decreaseQuantity()" [disabled]="quantity <= 1">-</button>
-                <span class="qty-display">{{ quantity }}</span>
-                <button class="qty-btn" (click)="increaseQuantity()" [disabled]="quantity >= product.stock">+</button>
+                <button class="qty-btn" (click)="decreaseQuantity()" [disabled]="quantity() <= 1">-</button>
+                <span class="qty-display">{{ quantity() }}</span>
+                <button class="qty-btn" (click)="increaseQuantity()" [disabled]="quantity() >= product.stock">+</button>
               </div>
 
               <button 
@@ -79,13 +79,13 @@
                 [disabled]="product.stock === 0"
               >
                 <span class="btn-icon">🛒</span>
-                Add to Bag - ${{ product.price * quantity }}
+                Add to Bag - ${{ product.price * quantity() }}
               </button>
             } @else {
               <div class="in-cart-actions-detail">
                 <div class="qty-controls-detail card">
                   <button class="qty-btn-detail remove" (click)="onRemoveFromCart()" title="Remove all from bag">🗑️</button>
-                  <span class="qty-display-detail">{{ quantityInCart }} in Bag</span>
+                  <span class="qty-display-detail">{{ quantityInCart() }} in Bag</span>
                   <button class="qty-btn-detail add" (click)="onAddToCart()" title="Add one more">+</button>
                 </div>
                 <button class="btn btn-primary go-to-cart-btn-detail" (click)="onGoToCart()">

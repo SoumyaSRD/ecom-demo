@@ -2,8 +2,8 @@ import { Component, EventEmitter, Input, Output, inject, OnInit, OnDestroy } fro
 import { Subject, takeUntil, map, Observable } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { Product } from '../../../../core/models/product.model';
-import * as CartActions from '../../../../store/cart/cart.actions';
-import * as CartSelectors from '../../../../store/cart/cart.selectors';
+import * as CartActions from '../../../../core/store/cart/cart.actions';
+import * as CartSelectors from '../../../../core/store/cart/cart.selectors';
 
 @Component({
   selector: 'app-product-card',
@@ -43,7 +43,6 @@ export class ProductCardComponent implements OnInit, OnDestroy {
 
   onGoToCart(): void {
     this.store.dispatch(CartActions.openCart());
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   getStars(rating: number): string[] {

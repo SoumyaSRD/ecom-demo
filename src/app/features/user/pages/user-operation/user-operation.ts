@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Test } from '../../../../services/test';
+import { FakeApiService } from '../../../../core/services/fakeapi.service';
 
 @Component({
   selector: 'app-user-operation',
@@ -9,15 +9,16 @@ import { Test } from '../../../../services/test';
   styleUrl: './user-operation.css',
 })
 export class UserOperation {
-  constructor(private router: Router, private test: Test) {
+  private router = inject(Router);
+  private fakeApi = inject(FakeApiService);
+
+  constructor() {
     this.onLogin()
-
-
   }
 
 
   onLogin() {
     // this.router.navigate(['/user']);
-    this.test.getDummy().subscribe(data => console.log(data));
+    this.fakeApi.getUsers().subscribe(data => console.log(data));
   }
 }

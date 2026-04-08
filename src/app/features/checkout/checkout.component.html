@@ -1,11 +1,11 @@
 <div class="checkout-container">
   <h1>Checkout</h1>
 
-  @if (cartItems.length > 0) {
+  @if (cartItems().length > 0) {
     <div class="cart-summary">
       <h2>Cart Summary</h2>
       <div class="cart-items">
-        @for (item of cartItems; track item.id) {
+        @for (item of cartItems(); track item.id) {
           <div class="cart-item">
             <img [src]="item.product.imageUrl" [alt]="item.product.name" class="item-image" />
             <div class="item-details">
@@ -20,12 +20,12 @@
       </div>
 
       <div class="cart-total">
-        <strong>Total: ${{ cartTotal }}</strong>
+        <strong>Total: ${{ cartTotal() }}</strong>
       </div>
     </div>
   }
 
-  @if (cartItems.length === 0) {
+  @if (cartItems().length === 0) {
     <div class="empty-cart">
       <p>Your cart is empty</p>
       <button class="btn btn-primary" routerLink="/products">
@@ -34,7 +34,7 @@
     </div>
   }
 
-  @if (cartItems.length > 0) {
+  @if (cartItems().length > 0) {
     <div class="checkout-actions">
       <button 
         class="btn btn-primary proceed-btn"
@@ -48,7 +48,7 @@
     </div>
   }
 
-  @if (!isLoggedIn) {
+  @if (!isLoggedIn()) {
     <div class="auth-notice">
       <p>⚠️ You need to be logged in to complete the checkout.</p>
     </div>

@@ -1,9 +1,9 @@
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { combineLatest, map, Observable } from 'rxjs';
-import * as ProductActions from '../../../../store/products/products.actions';
-import * as ProductSelectors from '../../../../store/products/products.selectors';
-import * as CartActions from '../../../../store/cart/cart.actions';
+import * as ProductActions from '../../store/products.actions';
+import * as ProductSelectors from '../../store/products.selectors';
+import * as CartActions from '../../../../core/store/cart/cart.actions';
 import { Product } from '../../../../core/models/product.model';
 
 @Component({
@@ -57,3 +57,4 @@ export class ProductListComponent implements OnInit {
     this.store.dispatch(ProductActions.clearFilter());
   }
 }
+

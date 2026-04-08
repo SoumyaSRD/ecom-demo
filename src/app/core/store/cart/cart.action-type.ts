@@ -1,0 +1,9 @@
+export const ADD_TO_CART = '[Cart] Add Item';
+export const REMOVE_FROM_CART = '[Cart] Remove Item';
+export const UPDATE_QUANTITY = '[Cart] Update Quantity';
+export const DECREASE_QUANTITY = '[Cart] Decrease Quantity';
+export const CLEAR_CART = '[Cart] Clear';
+export const RESTORE_CART = '[Cart] Restore';
+export const TOGGLE_CART = '[Cart] Toggle';
+export const CLOSE_CART = '[Cart] Close';
+export const OPEN_CART = '[Cart] Open';

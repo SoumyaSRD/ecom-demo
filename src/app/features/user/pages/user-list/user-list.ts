@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { User } from '../../interface/user.interface';
 import { Router } from '@angular/router';
-import { FakeApiService } from '../../../../services/fakeapi.service';
+import { FakeApiService } from '../../../../core/services/fakeapi.service';
 
 @Component({
   selector: 'app-user-list',

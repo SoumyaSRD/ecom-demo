@@ -9,8 +9,8 @@ import {
 import { Observable, throwError } from 'rxjs';
 import { catchError, map, take, switchMap } from 'rxjs/operators';
 import { Store } from '@ngrx/store';
-import * as AuthSelectors from '../../store/auth/auth.selectors';
-import * as AuthActions from '../../store/auth/auth.actions';
+import * as AuthSelectors from '../../core/store/auth/auth.selectors';
+import * as AuthActions from '../../core/store/auth/auth.actions';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -42,3 +42,4 @@ export class AuthInterceptor implements HttpInterceptor {
     );
   }
 }
+

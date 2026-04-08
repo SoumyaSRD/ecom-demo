@@ -42,3 +42,20 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# AI Editor files
+.copilot/
+.copilot-ignore
+.gpt/
+.gpt-ignore
+.ai/
+.ai-ignore
+*.gpt
+*.ai
+# Specific AI Editor files
+.qoder/
+.trae/
+.cursor/
+.windsurf/
+
+

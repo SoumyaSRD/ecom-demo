@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { map, take } from 'rxjs/operators';
-import * as AuthSelectors from '../../store/auth/auth.selectors';
+import * as AuthSelectors from '../../core/store/auth/auth.selectors';
 import { ModalService } from '../../shared/services/modal.service';
 
 export const AuthGuard: CanActivateFn = () => {

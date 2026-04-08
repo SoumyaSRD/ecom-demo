@@ -18,17 +18,13 @@ import { SharedModule } from './shared/shared.module';
 // Core Module
 import { CoreModule } from './core/core.module';
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
+import { AuthEffects } from './core/store/auth/auth.effects';
+import { authReducer } from './core/store/auth/auth.reducer';
+import { CartEffects } from './core/store/cart/cart.effects';
+import { cartReducer } from './core/store/cart/cart.reducer';
+import { sidebarReducer } from './core/store/sidebar/sidebar.reducer';
 
-// Store
-import { authReducer } from './store/auth/auth.reducer';
-import { productsReducer } from './store/products/products.reducer';
-import { cartReducer } from './store/cart/cart.reducer';
-import { orderReducer } from './store/order/order.reducer';
-import { sidebarReducer } from './store/sidebar/sidebar.reducer';
-import { ProductEffects } from './store/products/products.effects';
-import { AuthEffects } from './store/auth/auth.effects';
-import { OrderEffects } from './store/order/order.effects';
-import { CartEffects } from './store/cart/cart.effects';
+
 
 @NgModule({
   declarations: [
@@ -41,12 +37,10 @@ import { CartEffects } from './store/cart/cart.effects';
     SharedModule,
     StoreModule.forRoot({
       auth: authReducer,
-      products: productsReducer,
       cart: cartReducer,
-      order: orderReducer,
       sidebar: sidebarReducer
     }),
-    EffectsModule.forRoot([ProductEffects, AuthEffects, OrderEffects, CartEffects]),
+    EffectsModule.forRoot([AuthEffects, CartEffects]),
     StoreDevtoolsModule.instrument({
       maxAge: 25,
       logOnly: !isDevMode()
@@ -60,3 +54,4 @@ import { CartEffects } from './store/cart/cart.effects';
   bootstrap: [AppComponent]
 })
 export class AppModule { }
+

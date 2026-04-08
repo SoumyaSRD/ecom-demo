@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { Observable, take, map } from 'rxjs';
 import { CartState, Product } from '../models/cart.model';
-import * as CartActions from '../../store/cart/cart.actions';
-import * as CartSelectors from '../../store/cart/cart.selectors';
+import * as CartActions from '../../core/store/cart/cart.actions';
+import * as CartSelectors from '../../core/store/cart/cart.selectors';
 
 @Injectable({
   providedIn: 'root'
@@ -88,3 +88,4 @@ export class CartService {
     }
   }
 }
+
