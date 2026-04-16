@@ -1,3 +1,4 @@
+export type UserRole = 'USER' | 'ADMIN';
 
 export interface User {
   id: number;
@@ -8,7 +9,7 @@ export interface User {
   gender: string;
   image: string;
   token?: string;
-  role?: string; // Added for compatibility
+  role?: UserRole;
   accessToken?: string;
   // Temporary field for compatibility with existing code
   name?: string;
@@ -24,7 +25,7 @@ export interface AuthResponse {
   gender: string;
   image: string;
   token: string;
-  role?: string; // Added for compatibility
+  role?: UserRole;
   accessToken?: string;
 }
 

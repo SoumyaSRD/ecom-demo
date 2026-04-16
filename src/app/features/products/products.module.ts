@@ -30,6 +30,9 @@ const routes: Routes = [
     SearchFilterComponent,
     ProductDetailComponent
   ],
+  exports: [
+    ProductCardComponent
+  ],
   imports: [
     CommonModule,
     FormsModule,

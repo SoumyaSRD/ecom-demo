@@ -35,6 +35,13 @@
   --glass-border: rgba(255, 255, 255, 0.4);
   --glass-blur: 16px;
   
+  /* Status Colors */
+  --status-pending: #f59e0b; /* Amber 500 */
+  --status-processing: #3b82f6; /* Blue 500 */
+  --status-shipped: #8b5cf6; /* Violet 500 */
+  --status-delivered: #10b981; /* Emerald 500 */
+  --status-cancelled: #ef4444; /* Red 500 */
+
   /* Layout */
   --header-height: 72px;
   --sidebar-width: 280px;
@@ -69,6 +76,48 @@ h1, h2, h3, h4 {
   color: var(--primary);
   letter-spacing: -0.04em;
   margin-bottom: 0.5em;
+}
+
+/* Modern Form Controls */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-control:focus {
+  outline: none;
+  background: white;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.form-control:disabled {
+  background: rgba(241, 245, 249, 0.5);
+  cursor: not-allowed;
 }
 
 /* Modern Buttons */

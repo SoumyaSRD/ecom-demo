@@ -23,6 +23,8 @@ import { authReducer } from './core/store/auth/auth.reducer';
 import { CartEffects } from './core/store/cart/cart.effects';
 import { cartReducer } from './core/store/cart/cart.reducer';
 import { sidebarReducer } from './core/store/sidebar/sidebar.reducer';
+import { wishlistReducer } from './core/store/wishlist/wishlist.reducer';
+import { WishlistEffects } from './core/store/wishlist/wishlist.effects';
 
 
 
@@ -38,9 +40,10 @@ import { sidebarReducer } from './core/store/sidebar/sidebar.reducer';
     StoreModule.forRoot({
       auth: authReducer,
       cart: cartReducer,
-      sidebar: sidebarReducer
+      sidebar: sidebarReducer,
+      wishlist: wishlistReducer
     }),
-    EffectsModule.forRoot([AuthEffects, CartEffects]),
+    EffectsModule.forRoot([AuthEffects, CartEffects, WishlistEffects]),
     StoreDevtoolsModule.instrument({
       maxAge: 25,
       logOnly: !isDevMode()

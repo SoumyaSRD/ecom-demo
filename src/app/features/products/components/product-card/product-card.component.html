@@ -1,6 +1,14 @@
 <div class="product-card">
   <div class="product-image">
     <img [src]="product.imageUrl" [alt]="product.name" loading="lazy" />
+    <button 
+      class="wishlist-btn" 
+      [class.active]="isInWishlist"
+      (click)="onToggleWishlist($event)"
+      [title]="isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'"
+    >
+      <i [class]="isInWishlist ? 'bi bi-heart-fill' : 'bi bi-heart'"></i>
+    </button>
     @if (product.rating) {
       <div class="product-rating">
         <span class="star">★</span>

@@ -7,11 +7,10 @@
       </a>
     </div>
 
-    <nav class="nav-links">
-      <a routerLink="/products" routerLinkActive="active" class="nav-item">Products</a>
-    </nav>
 
     <div class="header-actions">
+
+
       <div class="cart-menu">
         <button class="cart-btn" (click)="toggleCart()" [class.active]="isCartOpen()" aria-label="View Shopping Cart">
           <span class="cart-icon">🛒</span>
@@ -111,9 +110,19 @@
           }
 
           @if (isLoggedIn()) {
+          @if (isAdmin()) {
+          <button class="dropdown-item" routerLink="/admin" (click)="closeDropdown()">
+            <span class="icon">🛠️</span> Admin Dashboard
+          </button>
+          }
+
           <button class="dropdown-item" (click)="navigateToProfile()">
             <span class="icon">👤</span> My Profile
           </button>
+
+          <a routerLink="/wishlist" class="dropdown-item" (click)="closeDropdown()">
+            <span class="icon">❤️</span> My Wishlist
+          </a>
 
           <button class="dropdown-item" (click)="toggleCart()">
             <span class="icon">🛍️</span> My Bag

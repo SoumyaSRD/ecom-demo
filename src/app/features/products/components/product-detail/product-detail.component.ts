@@ -1,9 +1,12 @@
-import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, signal, computed, effect } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { switchMap, of, map } from 'rxjs';
+import { switchMap, of, map, tap } from 'rxjs';
 import { ProductService } from '../../../../core/services/product.service';
 import { CartService } from '../../../../core/services/cart.service';
+import { AuthService } from '../../../../core/services/auth.service';
+import { Review } from '../../../../core/models/product.model';
+import { User } from '../../../../core/models/auth.model';
 
 @Component({
   selector: 'app-product-detail',
@@ -17,6 +20,7 @@ export class ProductDetailComponent {
   private readonly router = inject(Router);
   private readonly productService = inject(ProductService);
   private readonly cartService = inject(CartService);
+  private readonly authService = inject(AuthService);
 
   // --- Signals from Observables ---
   readonly product = toSignal(
@@ -24,15 +28,23 @@ export class ProductDetailComponent {
       switchMap(params => {
         const id = params.get('id');
         return id ? this.productService.getProductById(+id) : of(null);
+      }),
+      tap(p => {
+        if (p?.reviews) this.localReviews.set(p.reviews);
       })
     )
   );
 
   readonly cartState = toSignal(this.cartService.cartState$);
+  readonly user = toSignal<User | null>(this.authService.currentUser$, { initialValue: null });
 
   // --- Local UI State (Signals) ---
   readonly quantity = signal(1);
   readonly selectedImageOverride = signal<string | null>(null);
+  readonly localReviews = signal<Review[]>([]);
+  readonly newReviewRating = signal(5);
+  readonly newReviewComment = signal('');
+  readonly isSubmittingReview = signal(false);
 
   // --- Computed State ---
   readonly selectedImage = computed(() => 
@@ -92,6 +104,30 @@ export class ProductDetailComponent {
 
   onGoToCart(): void {
     this.cartService.openCart();
+  }
+
+  onSubmitReview(): void {
+    const p = this.product();
+    const u = this.user();
+    if (!p || !u || !this.newReviewComment()) return;
+
+    this.isSubmittingReview.set(true);
+    const review: Review = {
+      userId: u.id,
+      username: u.username,
+      rating: this.newReviewRating(),
+      comment: this.newReviewComment(),
+      date: new Date().toISOString()
+    };
+
+    this.productService.submitReview(p.id, review).subscribe({
+      next: (savedReview) => {
+        this.localReviews.update(reviews => [savedReview, ...reviews]);
+        this.newReviewComment.set('');
+        this.isSubmittingReview.set(false);
+      },
+      error: () => this.isSubmittingReview.set(false)
+    });
   }
 
   goBack(): void {

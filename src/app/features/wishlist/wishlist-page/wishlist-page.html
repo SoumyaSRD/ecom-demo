@@ -1,0 +1,25 @@
+<div class="wishlist-container">
+  <div class="container">
+    <div class="wishlist-header">
+      <h1>My Wishlist</h1>
+      <p class="wishlist-count">{{ wishlistItems().length }} items saved</p>
+    </div>
+
+    @if (wishlistItems().length > 0) {
+      <div class="wishlist-grid animate-slide-up">
+        @for (product of wishlistItems(); track product.id) {
+          <app-product-card [product]="product"></app-product-card>
+        }
+      </div>
+    } @else {
+      <div class="empty-wishlist card animate-slide-up">
+        <div class="empty-icon">❤️</div>
+        <h2>Your wishlist is empty</h2>
+        <p>Save items you like to find them later!</p>
+        <button class="btn btn-primary" routerLink="/products">
+          Start Shopping
+        </button>
+      </div>
+    }
+  </div>
+</div>

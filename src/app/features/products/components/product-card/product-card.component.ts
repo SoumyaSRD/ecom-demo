@@ -4,6 +4,8 @@ import { Store } from '@ngrx/store';
 import { Product } from '../../../../core/models/product.model';
 import * as CartActions from '../../../../core/store/cart/cart.actions';
 import * as CartSelectors from '../../../../core/store/cart/cart.selectors';
+import * as WishlistActions from '../../../../core/store/wishlist/wishlist.actions';
+import * as WishlistSelectors from '../../../../core/store/wishlist/wishlist.selectors';
 
 @Component({
   selector: 'app-product-card',
@@ -22,6 +24,7 @@ export class ProductCardComponent implements OnInit, OnDestroy {
 
   isInCart = false;
   quantityInCart = 0;
+  isInWishlist = false;
 
   ngOnInit(): void {
     this.store.select(CartSelectors.selectCartItems)
@@ -30,6 +33,12 @@ export class ProductCardComponent implements OnInit, OnDestroy {
         const item = items.find(i => i.product.id === this.product.id);
         this.isInCart = !!item;
         this.quantityInCart = item ? item.quantity : 0;
+      });
+
+    this.store.select(WishlistSelectors.isInWishlist(this.product.id))
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(inWishlist => {
+        this.isInWishlist = inWishlist;
       });
   }
 
@@ -43,6 +52,15 @@ export class ProductCardComponent implements OnInit, OnDestroy {
 
   onGoToCart(): void {
     this.store.dispatch(CartActions.openCart());
+  }
+
+  onToggleWishlist(event: Event): void {
+    event.stopPropagation();
+    if (this.isInWishlist) {
+      this.store.dispatch(WishlistActions.removeFromWishlist({ productId: this.product.id }));
+    } else {
+      this.store.dispatch(WishlistActions.addToWishlist({ product: this.product }));
+    }
   }
 
   getStars(rating: number): string[] {

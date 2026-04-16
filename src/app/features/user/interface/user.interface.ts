@@ -1,3 +1,5 @@
+import { UserRole } from '../../../core/models/auth.model';
+
 export interface User {
     id: number;
     username: string;
@@ -7,6 +9,6 @@ export interface User {
     gender: string;
     image: string;
     name?: string; // For backward compatibility
-    role?: string;
+    role?: UserRole;
     status?: string;
 }

@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable, of, tap, catchError, map } from 'rxjs';
 import { ProductApiService } from './product-api.service';
-import { Product, ProductFilter, ProductState } from '../models/product.model';
+import { Product, ProductFilter, ProductState, Review } from '../models/product.model';
 
 @Injectable({
   providedIn: 'root'
@@ -42,6 +42,10 @@ export class ProductService {
         return of(null);
       })
     );
+  }
+
+  submitReview(productId: number, review: Review): Observable<Review> {
+    return this.productApi.submitReview(productId, review);
   }
 
   getCategories(): Observable<string[]> {

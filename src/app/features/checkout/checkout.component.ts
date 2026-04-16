@@ -1,7 +1,8 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 import { OrderService } from '../../core/services/order.service';
 import { ModalService } from '../../shared/services/modal.service';
@@ -21,26 +22,53 @@ export class CheckoutComponent {
   private readonly orderService = inject(OrderService);
   private readonly modalService = inject(ModalService);
   private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
 
   // --- Store State (Signals) ---
   readonly isLoggedIn = toSignal(this.store.select(AuthSelectors.selectIsAuthenticated), { initialValue: false });
   readonly cartItems = toSignal(this.store.select(CartSelectors.selectCartItems), { initialValue: [] });
   readonly cartTotal = toSignal(this.store.select(CartSelectors.selectCartTotal), { initialValue: 0 });
   
-  // Local UI State (using traditional properties for now as they're updated in subscriptions/callbacks)
-  isProcessing = false;
+  // Local UI State
+  readonly currentStep = signal(1); // 1: Shipping, 2: Payment, 3: Review
+  readonly isProcessing = signal(false);
+
+  // Form Groups
+  readonly shippingForm: FormGroup = this.fb.group({
+    street: ['', [Validators.required, Validators.minLength(5)]],
+    city: ['', Validators.required],
+    state: ['', Validators.required],
+    zipCode: ['', [Validators.required, Validators.pattern(/^\d{5}(-\d{4})?$/)]],
+    country: ['USA', Validators.required]
+  });
+
+  readonly paymentForm: FormGroup = this.fb.group({
+    cardName: ['', Validators.required],
+    cardNumber: ['', [Validators.required, Validators.pattern(/^\d{16}$/)]],
+    expiryDate: ['', [Validators.required, Validators.pattern(/^(0[1-9]|1[0-2])\/\d{2}$/)]],
+    cvv: ['', [Validators.required, Validators.pattern(/^\d{3,4}$/)]]
+  });
+
+  nextStep(): void {
+    if (this.currentStep() === 1 && this.shippingForm.valid) {
+      this.currentStep.set(2);
+    } else if (this.currentStep() === 2 && this.paymentForm.valid) {
+      this.currentStep.set(3);
+    }
+  }
+
+  prevStep(): void {
+    if (this.currentStep() > 1) {
+      this.currentStep.update(s => s - 1);
+    }
+  }
 
   onProceedToCheckout(): void {
     if (!this.isLoggedIn()) {
       this.modalService.open({
         id: 'login-modal',
         data: { message: 'Please login to proceed with checkout' }
-      }, (result) => {
-        if (result?.success) {
-          // Auth effects usually handle navigation
-        }
       });
-
       return;
     }
 
@@ -52,24 +80,21 @@ export class CheckoutComponent {
       return;
     }
 
-    this.processOrder();
+    if (this.shippingForm.valid && this.paymentForm.valid) {
+      this.processOrder();
+    }
   }
 
   private processOrder(): void {
-    this.isProcessing = true;
+    this.isProcessing.set(true);
 
-    const shippingAddress = {
-      street: '123 Main St',
-      city: 'New York',
-      state: 'NY',
-      zipCode: '10001',
-      country: 'USA'
-    };
+    const shippingAddress = this.shippingForm.value;
+    const paymentMethod = 'credit-card'; // Simulating payment method
 
-    this.orderService.createOrder(this.cartItems(), shippingAddress, 'credit-card')
+    this.orderService.createOrder(this.cartItems(), shippingAddress, paymentMethod)
       .subscribe({
         next: (order) => {
-          this.isProcessing = false;
+          this.isProcessing.set(false);
 
           // Clear cart after successful order
           this.store.dispatch(CartActions.clearCart());
@@ -87,7 +112,7 @@ export class CheckoutComponent {
           });
         },
         error: (error) => {
-          this.isProcessing = false;
+          this.isProcessing.set(false);
           this.modalService.open({
             id: 'error-modal',
             data: { message: 'Failed to process order. Please try again.' }

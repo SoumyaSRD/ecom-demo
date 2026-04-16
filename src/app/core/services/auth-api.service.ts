@@ -49,7 +49,7 @@ export class AuthApiService {
         lastName: 'Smith',
         gender: 'female',
         image: 'https://dummyjson.com/icon/emilys/128',
-        role: 'Admin'
+        role: 'ADMIN'
       };
       return of(mockResponse).pipe(delay(1000));
     }
@@ -69,7 +69,7 @@ export class AuthApiService {
       lastName: name.split(' ')[1] || '',
       gender: 'unknown',
       image: 'https://dummyjson.com/icon/user/128',
-      role: 'Customer'
+      role: 'USER'
     };
 
     return of(mockResponse).pipe(delay(1500));
@@ -85,7 +85,7 @@ export class AuthApiService {
       lastName: 'Smith',
       gender: 'female',
       image: 'https://dummyjson.com/icon/emilys/128',
-      role: 'Admin'
+      role: 'ADMIN'
     };
 
     return of(mockResponse).pipe(delay(500));

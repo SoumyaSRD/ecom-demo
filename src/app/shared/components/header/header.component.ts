@@ -1,19 +1,21 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject, signal, computed } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Store } from '@ngrx/store';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs/operators';
 
 import { ModalService } from '../../services/modal.service';
 import * as AuthSelectors from '../../../core/store/auth/auth.selectors';
 import * as AuthActions from '../../../core/store/auth/auth.actions';
 import * as CartSelectors from '../../../core/store/cart/cart.selectors';
 import * as CartActions from '../../../core/store/cart/cart.actions';
+import * as WishlistSelectors from '../../../core/store/wishlist/wishlist.selectors';
 
 @Component({
   selector: 'app-header',
   standalone: true, // Updated to Standalone
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css'
 })
@@ -29,11 +31,17 @@ export class HeaderComponent {
   // toSignal automatically unsubscribes when the component is destroyed.
   readonly isLoggedIn = toSignal(this.store.select(AuthSelectors.selectIsAuthenticated), { initialValue: false });
   readonly currentUser = toSignal(this.store.select(AuthSelectors.selectCurrentUser));
+  readonly isAdmin = computed(() => this.currentUser()?.role === 'ADMIN');
 
   readonly cartItems = toSignal(this.store.select(CartSelectors.selectCartItems), { initialValue: [] });
   readonly cartCount = toSignal(this.store.select(CartSelectors.selectCartItemCount), { initialValue: 0 });
   readonly cartTotal = toSignal(this.store.select(CartSelectors.selectCartTotal), { initialValue: 0 });
   readonly isCartOpen = toSignal(this.store.select(CartSelectors.selectIsCartOpen), { initialValue: false });
+
+  readonly wishlistCount = toSignal(
+    this.store.select(WishlistSelectors.selectWishlistItems).pipe(map(items => items.length)),
+    { initialValue: 0 }
+  );
 
   // --- Actions ---
   toggleDropdown(): void {

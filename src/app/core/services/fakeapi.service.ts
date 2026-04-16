@@ -65,7 +65,7 @@ export class FakeApiService {
                 name: `${user.firstName} ${user.lastName}`, // For backward compatibility
                 gender: user.gender,
                 image: user.image,
-                role: 'Customer', // Default role
+                role: 'USER', // Default role
                 status: 'Active' // Default status
             } as User)))
         );
