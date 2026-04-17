@@ -1,10 +1,10 @@
-import { Component, OnInit, OnDestroy, Output, EventEmitter, inject } from '@angular/core';
+import { Component, EventEmitter, inject, OnDestroy, OnInit, Output } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
 import { Store } from '@ngrx/store';
-import { ModalService } from '../../services/modal.service';
+import { Subject, takeUntil } from 'rxjs';
 import * as AuthActions from '../../../core/store/auth/auth.actions';
 import * as AuthSelectors from '../../../core/store/auth/auth.selectors';
+import { ModalService } from '../../services/modal.service';
 
 @Component({
   selector: 'app-login-modal',
@@ -29,7 +29,7 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   constructor() {
     this.loginForm = this.fb.group({
       username: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(6)]]
+      password: ['', [Validators.required, Validators.minLength(5)]]
     });
   }
 
